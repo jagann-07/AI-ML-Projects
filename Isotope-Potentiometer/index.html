@@ -3,14 +3,225 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ISOTOPE — HTML5 Canvas Engine</title>
+  <title>G1553 – ISOTOPE POTENTIOMETER</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main id="game-shell" aria-label="Isotope Game Container">
-    <canvas id="game-canvas" tabindex="0">
-      Your browser does not support the HTML5 Canvas element.
-    </canvas>
+  <main id="game-shell" aria-label="G1553 Isotope Potentiometer Container">
+    <div id="game-stage">
+      <canvas id="game-canvas" tabindex="0">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+
+      <!-- UI Overlay Layer -->
+      <div id="ui-layer">
+        <!-- In-Game Top-Right HUD Controls (Pause Button) -->
+        <div id="hud-controls" class="ui-layer-bar is-hidden" aria-hidden="true">
+          <span id="hud-level-badge" class="hud-badge">CHAMBER 01</span>
+          <button
+            id="btn-pause"
+            class="sci-icon-btn"
+            type="button"
+            aria-label="Pause Simulation"
+            title="Pause (P / Esc)"
+          >
+            <span class="pause-glyph" aria-hidden="true">
+              <span></span><span></span>
+            </span>
+            <span class="btn-label">PAUSE</span>
+          </button>
+        </div>
+
+        <!-- MAIN MENU SCREEN -->
+        <section id="screen-main" class="menu-screen is-active" aria-label="Main Menu">
+          <div class="lab-telemetry-bar">
+            <span class="telemetry-pill"><i class="pulse-dot"></i> CYCLOTRON LAB // BAY G-1553</span>
+            <span class="telemetry-readout">MAGNETIC FLUX: <strong>STABLE</strong></span>
+          </div>
+
+          <header class="title-block">
+            <div class="title-code">PROJECT DESIGNATION // G1553</div>
+            <h1 class="game-title">G1553 – ISOTOPE POTENTIOMETER</h1>
+            <p class="game-subtitle">
+              Calibrate the cyclotron containment field, harvest energized isotopes, and resist unstable decay.
+            </p>
+          </header>
+
+          <nav class="menu-actions" aria-label="Primary Navigation">
+            <button id="btn-play" class="sci-btn sci-btn-primary" type="button">
+              <span class="btn-index">01</span>
+              <span class="btn-text">PLAY GAME</span>
+              <span class="btn-meta" id="play-level-meta">CHAMBER 01</span>
+            </button>
+            <button id="btn-levels" class="sci-btn" type="button">
+              <span class="btn-index">02</span>
+              <span class="btn-text">LEVEL SELECTION</span>
+              <span class="btn-meta">6 CHAMBERS</span>
+            </button>
+            <button id="btn-instructions" class="sci-btn" type="button">
+              <span class="btn-index">03</span>
+              <span class="btn-text">INSTRUCTIONS</span>
+              <span class="btn-meta">LAB MANUAL</span>
+            </button>
+            <button id="btn-settings" class="sci-btn" type="button">
+              <span class="btn-index">04</span>
+              <span class="btn-text">SETTINGS</span>
+              <span class="btn-meta">CALIBRATION</span>
+            </button>
+          </nav>
+
+          <footer class="menu-footer">
+            <span>CONTROLS: WASD / ARROWS / POINTER DRAG</span>
+            <span>PULSE: SPACE &bull; PAUSE: P / ESC</span>
+          </footer>
+        </section>
+
+        <!-- LEVEL SELECTION SCREEN (6 LEVELS) -->
+        <section id="screen-levels" class="menu-screen panel-screen" aria-label="Level Selection" aria-hidden="true">
+          <div class="panel-card panel-card-wide">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">CYCLOTRON SECTORS // SELECT CHAMBER</div>
+                <h2 class="panel-title">LEVEL SELECTION</h2>
+              </div>
+              <button class="sci-btn sci-btn-sm" data-nav="main" type="button">BACK</button>
+            </div>
+
+            <div id="level-grid" class="level-grid">
+              <!-- Populated dynamically with 6 chambers from LEVELS config -->
+            </div>
+
+            <div class="panel-footer">
+              <span id="selected-level-summary" class="footer-note">Selected: Chamber 01</span>
+              <button class="sci-btn sci-btn-primary" id="btn-levels-play" type="button">PLAY SELECTED CHAMBER</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- INSTRUCTIONS SCREEN -->
+        <section id="screen-instructions" class="menu-screen panel-screen" aria-label="Instructions" aria-hidden="true">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">OPERATION MANUAL // G1553</div>
+                <h2 class="panel-title">INSTRUCTIONS</h2>
+              </div>
+              <button class="sci-btn sci-btn-sm" data-nav="main" type="button">BACK</button>
+            </div>
+
+            <div class="instructions-grid">
+              <div class="info-tile">
+                <h3>1. PILOT THE ISOTOPE CORE</h3>
+                <p>Use <strong>W A S D</strong> or <strong>Arrow Keys</strong> (or click/touch &amp; drag) to steer the charged core through the cyclotron chamber.</p>
+              </div>
+              <div class="info-tile">
+                <h3>2. MAGNETIC PULSE DASH</h3>
+                <p>Press <strong>SPACE</strong> to trigger a directional Lorentz pulse, boosting velocity to evade decay orbs or reach distant nodes.</p>
+              </div>
+              <div class="info-tile">
+                <h3>3. HARVEST ENERGY ISOTOPES</h3>
+                <p>Collect glowing <strong>emerald isotopes</strong> to charge the potentiometer score and restore <strong>+5% Core Integrity</strong>.</p>
+              </div>
+              <div class="info-tile">
+                <h3>4. CONTAINMENT HAZARDS</h3>
+                <p>Avoid <strong>crimson decay orbs</strong> and rebounding trajectories off magnetic baffles. Reaching 0% integrity destabilizes the core.</p>
+              </div>
+            </div>
+
+            <div class="panel-footer">
+              <button class="sci-btn sci-btn-primary" id="btn-instructions-play" type="button">PLAY GAME</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS SCREEN -->
+        <section id="screen-settings" class="menu-screen panel-screen" aria-label="Settings" aria-hidden="true">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">INSTRUMENTATION // SYSTEM PREFERENCES</div>
+                <h2 class="panel-title">SETTINGS</h2>
+              </div>
+              <button id="btn-settings-back" class="sci-btn sci-btn-sm" type="button">BACK</button>
+            </div>
+
+            <div class="settings-list">
+              <label class="setting-row">
+                <div>
+                  <span class="setting-name">Audio Synthesizer</span>
+                  <span class="setting-desc">Enable Web Audio laboratory feedback cues</span>
+                </div>
+                <input id="set-audio-enabled" class="sci-toggle" type="checkbox" />
+              </label>
+
+              <label class="setting-row">
+                <div>
+                  <span class="setting-name">Master Audio Gain</span>
+                  <span class="setting-desc">Output level for pulses and telemetry chimes</span>
+                </div>
+                <div class="range-wrap">
+                  <input id="set-audio-volume" class="sci-range" type="range" min="0" max="100" step="5" />
+                  <span id="set-audio-volume-val" class="range-val">60%</span>
+                </div>
+              </label>
+
+              <label class="setting-row">
+                <div>
+                  <span class="setting-name">Cyclotron Plasma FX</span>
+                  <span class="setting-desc">High-density particle emitters and magnetic arcs</span>
+                </div>
+                <select id="set-fx-quality" class="sci-select">
+                  <option value="high">HIGH</option>
+                  <option value="low">LOW</option>
+                </select>
+              </label>
+
+              <label class="setting-row">
+                <div>
+                  <span class="setting-name">Potentiometer Grid Overlay</span>
+                  <span class="setting-desc">Display radial calibration ticks and chamber grid</span>
+                </div>
+                <input id="set-grid-visible" class="sci-toggle" type="checkbox" />
+              </label>
+            </div>
+
+            <div class="panel-footer">
+              <button id="btn-settings-reset" class="sci-btn sci-btn-sm" type="button">RESET DEFAULTS</button>
+              <button id="btn-settings-apply" class="sci-btn sci-btn-primary" type="button">APPLY &amp; RETURN</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAUSE MENU OVERLAY -->
+        <section id="screen-pause" class="menu-screen overlay-screen" aria-label="Simulation Paused" aria-hidden="true">
+          <div class="modal-card">
+            <div class="panel-kicker">SIMULATION SUSPENDED</div>
+            <h2 class="modal-title">PAUSED</h2>
+            <p class="modal-sub" id="pause-subtitle">Cyclotron containment held in stasis.</p>
+            <div class="modal-actions">
+              <button id="btn-resume" class="sci-btn sci-btn-primary" type="button">RESUME</button>
+              <button id="btn-restart-pause" class="sci-btn" type="button">RESTART CHAMBER</button>
+              <button id="btn-settings-pause" class="sci-btn" type="button">SETTINGS</button>
+              <button id="btn-menu-pause" class="sci-btn" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME OVER OVERLAY -->
+        <section id="screen-gameover" class="menu-screen overlay-screen" aria-label="Core Destabilized" aria-hidden="true">
+          <div class="modal-card modal-danger">
+            <div class="panel-kicker">CONTAINMENT BREACH</div>
+            <h2 class="modal-title">CORE DESTABILIZED</h2>
+            <p class="modal-sub" id="gameover-summary">Final Energy Collected: 0 MeV</p>
+            <div class="modal-actions">
+              <button id="btn-retry" class="sci-btn sci-btn-primary" type="button">RETRY CHAMBER</button>
+              <button id="btn-levels-gameover" class="sci-btn" type="button">LEVEL SELECTION</button>
+              <button id="btn-menu-gameover" class="sci-btn" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <script src="game.js"></script>

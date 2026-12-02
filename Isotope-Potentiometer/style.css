@@ -1,5 +1,6 @@
 /* ==========================================================================
-   ISOTOPE — Responsive Single-Screen Game Environment
+   G1553 – ISOTOPE POTENTIOMETER
+   Responsive Single-Screen Cyclotron Laboratory Interface
    ========================================================================== */
 
 *,
@@ -11,10 +12,20 @@
 }
 
 :root {
-  --bg-outer: #060911;
-  --bg-frame: #0b1120;
-  --border-glow: rgba(56, 189, 248, 0.28);
-  --shadow-ambient: rgba(2, 6, 23, 0.85);
+  --bg-outer: #04070e;
+  --bg-stage: #070d1a;
+  --panel-bg: rgba(9, 17, 34, 0.84);
+  --panel-card: rgba(11, 21, 42, 0.92);
+  --cyan: #38bdf8;
+  --cyan-bright: #7dd3fc;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --crimson: #fb7185;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-sci: rgba(56, 189, 248, 0.32);
+  --border-strong: rgba(56, 189, 248, 0.65);
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -24,10 +35,10 @@ body {
   overflow: hidden;
   background-color: var(--bg-outer);
   background-image:
-    radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.1), transparent 60%),
-    radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.06), transparent 50%);
+    radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.12), transparent 58%),
+    radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.06), transparent 45%);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  color: #e2e8f0;
+  color: var(--text-main);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
@@ -39,20 +50,650 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(0px, 1.5vmin, 16px);
+  padding: clamp(0px, 1.2vmin, 14px);
   overflow: hidden;
   touch-action: none;
 }
 
+#game-stage {
+  position: relative;
+  font-size: 16px; /* Scaled dynamically by Renderer.resize() */
+  border-radius: 0.75em;
+  overflow: hidden;
+  border: 1px solid var(--border-sci);
+  background-color: var(--bg-stage);
+  box-shadow:
+    0 24px 70px rgba(2, 6, 23, 0.92),
+    0 0 38px rgba(56, 189, 248, 0.12);
+}
+
 #game-canvas {
   display: block;
-  background-color: var(--bg-frame);
-  border: 1px solid var(--border-glow);
-  border-radius: 10px;
-  box-shadow:
-    0 20px 60px var(--shadow-ambient),
-    0 0 32px rgba(56, 189, 248, 0.08);
+  width: 100%;
+  height: 100%;
   outline: none;
   touch-action: none;
   cursor: crosshair;
+}
+
+/* ==========================================================================
+   UI OVERLAY LAYER & SMOOTH TRANSITIONS
+   ========================================================================== */
+
+#ui-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.menu-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2em 3em;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.85em) scale(0.985);
+  transition:
+    opacity 260ms var(--ease-ui),
+    transform 260ms var(--ease-ui),
+    visibility 260ms linear;
+  pointer-events: none;
+}
+
+.menu-screen.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.panel-screen,
+.overlay-screen {
+  justify-content: center;
+  background: rgba(4, 8, 18, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ==========================================================================
+   IN-GAME HUD CONTROLS & PAUSE BUTTON
+   ========================================================================== */
+
+.ui-layer-bar {
+  position: absolute;
+  top: 0.65em;
+  right: 2.8em;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  z-index: 20;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms var(--ease-ui), transform 200ms var(--ease-ui), visibility 200ms linear;
+  pointer-events: auto;
+}
+
+.ui-layer-bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.4em);
+  pointer-events: none;
+}
+
+.hud-badge {
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.72em;
+  letter-spacing: 0.12em;
+  color: var(--cyan-bright);
+  background: rgba(9, 17, 34, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 0.38em 0.75em;
+  border-radius: 0.35em;
+}
+
+.sci-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.38em 0.85em;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.76em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-main);
+  background: rgba(12, 24, 48, 0.88);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35em;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+  transition: transform 140ms var(--ease-ui), background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.sci-icon-btn:hover {
+  background: rgba(20, 44, 82, 0.95);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  transform: translateY(-1px);
+}
+
+.sci-icon-btn:active {
+  transform: translateY(0);
+}
+
+.pause-glyph {
+  display: inline-flex;
+  gap: 0.18em;
+  align-items: center;
+  height: 0.85em;
+}
+
+.pause-glyph span {
+  display: block;
+  width: 0.2em;
+  height: 0.8em;
+  background-color: var(--cyan);
+  border-radius: 1px;
+}
+
+/* ==========================================================================
+   MAIN MENU LAYOUT
+   ========================================================================== */
+
+.lab-telemetry-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.78em;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  padding-bottom: 0.75em;
+}
+
+.telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--cyan-bright);
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+  animation: labPulse 1.8s ease-in-out infinite;
+}
+
+.telemetry-readout strong {
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.title-block {
+  text-align: center;
+  max-width: 52em;
+  padding: 1.3em 2em;
+  background: radial-gradient(ellipse at center, rgba(9, 17, 34, 0.74), rgba(9, 17, 34, 0.25));
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 0.75em;
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.06);
+}
+
+.title-code {
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.8em;
+  letter-spacing: 0.28em;
+  color: var(--emerald);
+  margin-bottom: 0.55em;
+}
+
+.game-title {
+  font-size: 2.75em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.12;
+  color: var(--text-main);
+  text-shadow:
+    0 0 22px rgba(56, 189, 248, 0.38),
+    0 2px 12px rgba(2, 6, 23, 0.8);
+}
+
+.game-subtitle {
+  margin-top: 0.65em;
+  font-size: 0.96em;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(16.5em, 21em));
+  gap: 0.9em;
+}
+
+/* ==========================================================================
+   SCI-FI BUTTONS
+   ========================================================================== */
+
+.sci-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.95em 1.25em;
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-sci);
+  border-radius: 0.45em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition:
+    transform 160ms var(--ease-ui),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.sci-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cyan);
+  opacity: 0.55;
+  transition: opacity 160ms ease, top 160ms ease, bottom 160ms ease;
+}
+
+.sci-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  background: rgba(17, 34, 66, 0.92);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6), 0 0 18px rgba(56, 189, 248, 0.22);
+}
+
+.sci-btn:hover::before {
+  opacity: 1;
+  top: 12%;
+  bottom: 12%;
+}
+
+.sci-btn:active {
+  transform: translateY(0);
+}
+
+.sci-btn-primary {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.65), rgba(15, 42, 78, 0.92));
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.2);
+}
+
+.sci-btn-primary::before {
+  background: var(--emerald);
+  opacity: 1;
+}
+
+.sci-btn-sm {
+  padding: 0.55em 1.1em;
+  font-size: 0.82em;
+  justify-content: center;
+}
+
+.sci-btn-sm::before {
+  display: none;
+}
+
+.btn-index {
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.78em;
+  color: var(--cyan);
+  opacity: 0.85;
+}
+
+.btn-text {
+  flex: 1;
+  text-align: left;
+}
+
+.btn-meta {
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.72em;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.menu-footer {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.74em;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  padding-top: 0.75em;
+}
+
+/* ==========================================================================
+   SUB-PANEL CARDS (INSTRUCTIONS, 6-LEVEL SELECT, SETTINGS) & MODALS
+   ========================================================================== */
+
+.panel-card {
+  width: min(56em, 92%);
+  background: var(--panel-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75em;
+  padding: 1.65em 2em;
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.85),
+    inset 0 0 24px rgba(56, 189, 248, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+}
+
+.panel-card-wide {
+  width: min(64em, 94%);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+  padding-bottom: 0.85em;
+}
+
+.panel-kicker {
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.74em;
+  letter-spacing: 0.2em;
+  color: var(--emerald);
+  margin-bottom: 0.22em;
+}
+
+.panel-title {
+  font-size: 1.65em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1em;
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  padding-top: 0.95em;
+}
+
+.panel-footer .sci-btn {
+  min-width: 12em;
+  justify-content: center;
+}
+
+.footer-note {
+  margin-right: auto;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.82em;
+  color: var(--cyan-bright);
+}
+
+/* Instructions Grid */
+.instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1em;
+}
+
+.info-tile {
+  padding: 1.05em 1.2em;
+  background: rgba(15, 29, 58, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 0.5em;
+}
+
+.info-tile h3 {
+  font-size: 0.9em;
+  letter-spacing: 0.07em;
+  color: var(--cyan-bright);
+  margin-bottom: 0.45em;
+}
+
+.info-tile p {
+  font-size: 0.86em;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.info-tile strong {
+  color: var(--text-main);
+}
+
+/* 6-Level Selection Grid (3x2) */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85em;
+}
+
+.level-card {
+  text-align: left;
+  padding: 0.95em 1.05em;
+  background: rgba(15, 29, 58, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 0.5em;
+  color: var(--text-main);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 150ms var(--ease-ui), border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.level-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+  background: rgba(20, 40, 78, 0.85);
+}
+
+.level-card.is-selected {
+  border-color: var(--emerald);
+  background: rgba(16, 52, 68, 0.84);
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.22);
+}
+
+.level-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.32em;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+
+.level-card.is-selected .level-card-top {
+  color: var(--emerald);
+}
+
+.level-card h3 {
+  font-size: 0.98em;
+  margin-bottom: 0.28em;
+}
+
+.level-card p {
+  font-size: 0.78em;
+  color: var(--text-muted);
+  line-height: 1.36;
+}
+
+/* Settings List */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.85em 1.1em;
+  background: rgba(15, 29, 58, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 0.5em;
+  cursor: pointer;
+}
+
+.setting-name {
+  display: block;
+  font-size: 0.94em;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.setting-desc {
+  display: block;
+  font-size: 0.8em;
+  color: var(--text-muted);
+  margin-top: 0.15em;
+}
+
+.sci-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 2.9em;
+  height: 1.55em;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.sci-toggle::after {
+  content: "";
+  position: absolute;
+  top: 0.16em;
+  left: 0.16em;
+  width: 1.12em;
+  height: 1.12em;
+  border-radius: 50%;
+  background: #e2e8f0;
+  transition: transform 180ms var(--ease-ui), background-color 180ms ease;
+}
+
+.sci-toggle:checked {
+  background: rgba(52, 211, 153, 0.35);
+  border-color: var(--emerald);
+}
+
+.sci-toggle:checked::after {
+  transform: translateX(1.32em);
+  background: var(--emerald);
+}
+
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.sci-range {
+  width: 9.5em;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.range-val {
+  min-width: 3em;
+  text-align: right;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.85em;
+  color: var(--cyan-bright);
+}
+
+.sci-select {
+  padding: 0.45em 0.9em;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.82em;
+  color: var(--text-main);
+  background: rgba(9, 17, 34, 0.95);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35em;
+  cursor: pointer;
+}
+
+/* Pause & Game Over Modals */
+.modal-card {
+  width: min(29em, 88%);
+  text-align: center;
+  padding: 1.9em 2.1em;
+  background: var(--panel-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75em;
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.9), 0 0 30px rgba(56, 189, 248, 0.16);
+}
+
+.modal-danger {
+  border-color: rgba(251, 113, 133, 0.7);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.9), 0 0 32px rgba(251, 113, 133, 0.18);
+}
+
+.modal-danger .panel-kicker {
+  color: var(--crimson);
+}
+
+.modal-title {
+  font-size: 2.15em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-top: 0.15em;
+}
+
+.modal-sub {
+  margin-top: 0.55em;
+  font-size: 0.94em;
+  color: var(--text-muted);
+}
+
+.modal-actions {
+  margin-top: 1.35em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65em;
+}
+
+.modal-actions .sci-btn {
+  justify-content: center;
+}
+
+@keyframes labPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
 }
