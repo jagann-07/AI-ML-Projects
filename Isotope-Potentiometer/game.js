@@ -81,28 +81,24 @@
 
   const FRICTION_MODES = Object.freeze([
     {
-      id: "damped",
-      label: "DAMPED",
-      drag: 5.5,
-      accel: 2250,
-      maxSpeed: 540,
-      colorClass: "hud-val-cyan",
-    },
-    {
-      id: "vacuum",
-      label: "VACUUM",
-      drag: 1.4,
-      accel: 1950,
-      maxSpeed: 680,
-      colorClass: "hud-val-emerald",
-    },
-    {
-      id: "mag_brake",
-      label: "MAG-BRAKE",
-      drag: 10.5,
-      accel: 2750,
-      maxSpeed: 430,
+      id: "high",
+      label: "HIGH-FRICTION",
+      drag: 7.5,
+      accel: 2650,
+      maxSpeed: 500,
+      hazardSpeedScale: 0.65,
+      componentDrag: 6.8,
       colorClass: "hud-val-amber",
+    },
+    {
+      id: "zero",
+      label: "ZERO-FRICTION",
+      drag: 0.0,
+      accel: 1450,
+      maxSpeed: 740,
+      hazardSpeedScale: 1.2,
+      componentDrag: 0.0,
+      colorClass: "hud-val-cyan",
     },
   ]);
 
@@ -110,17 +106,15 @@
     {
       id: 0,
       code: "CHAMBER 01",
-      name: "Baseline Calibration",
-      difficulty: "NOMINAL",
+      name: "Calibration Chamber",
+      difficulty: "BEGINNER",
+      isTutorial: true,
+      startVoltage: 100,
       targetVoltage: 100,
-      halfLife: 22,
-      description: "Dual containment walls, insulator platforms, and two drive motors.",
+      halfLife: 0,
+      description: "Hazard-free chamber. Learn wiper control and twin-motor voltage division.",
       nodeCount: 4,
-      hazards: [
-        { vx: 155, vy: 125 },
-        { vx: -145, vy: 150 },
-        { vx: 135, vy: -160 },
-      ],
+      hazards: [],
       walls: [
         { x: 290, y: 200, w: 32, h: 320 },
         { x: 958, y: 200, w: 32, h: 320 },
@@ -130,18 +124,22 @@
         { x: 540, y: 526, w: 200, h: 32, label: "PAD-S" },
       ],
       motorStations: [
-        { x: 165, y: 175, radius: 34, rpm: 1.5, label: "M-01" },
-        { x: 1115, y: 545, radius: 34, rpm: -1.5, label: "M-02" },
+        { x: 165, y: 185, radius: 34, rpm: 1.5, requiredVoltage: 40, label: "M-01" },
+        { x: 1115, y: 535, radius: 34, rpm: -1.5, requiredVoltage: 50, label: "M-02" },
       ],
     },
     {
       id: 1,
       code: "CHAMBER 02",
-      name: "Cross-Flux Array",
-      difficulty: "MODERATE",
+      name: "Dual Motor Station",
+      difficulty: "CHALLENGE",
+      startVoltage: 95,
       targetVoltage: 125,
-      halfLife: 19,
-      description: "Quad magnetic baffles with staggered platforms and dual motors.",
+      halfLife: 20,
+      wiperTolerance: 0.035,
+      maxAttempts: 3,
+      timeLimit: 75,
+      description: "Asymmetric twin motors (42V / 78V), precision wiper, 3 attempts & 75s timer.",
       nodeCount: 5,
       hazards: [
         { vx: 185, vy: 145 },
@@ -160,144 +158,322 @@
         { x: 680, y: 515, w: 130, h: 32, label: "PAD-SE" },
       ],
       motorStations: [
-        { x: 165, y: 545, radius: 34, rpm: 1.8, label: "M-01" },
-        { x: 1115, y: 175, radius: 34, rpm: -1.8, label: "M-02" },
+        { x: 165, y: 535, radius: 34, rpm: 1.8, requiredVoltage: 42, label: "M-01" },
+        { x: 1115, y: 185, radius: 34, rpm: -1.8, requiredVoltage: 78, label: "M-02" },
       ],
     },
     {
       id: 2,
       code: "CHAMBER 03",
-      name: "Harmonic Resonance",
-      difficulty: "ELEVATED",
-      targetVoltage: 150,
-      halfLife: 17,
-      description: "Horizontal containment rails, lateral decks, and tri-motor bus.",
+      name: "Friction Laboratory",
+      difficulty: "STRATEGIC",
+      startVoltage: 95,
+      targetVoltage: 145,
+      halfLife: 19,
+      startFrictionIndex: 1,
+      description: "Switch HIGH/ZERO-FRICTION [F] to brake sliding bus couplers inside docks.",
       nodeCount: 5,
       hazards: [
-        { vx: 210, vy: 175 },
-        { vx: -200, vy: 190 },
-        { vx: 195, vy: -205 },
-        { vx: -185, vy: -195 },
-        { vx: 225, vy: -130 },
+        { vx: 205, vy: 170 },
+        { vx: -195, vy: 185 },
+        { vx: 190, vy: -195 },
+        { vx: -180, vy: -185 },
       ],
       walls: [
-        { x: 420, y: 165, w: 150, h: 28 },
-        { x: 710, y: 165, w: 150, h: 28 },
-        { x: 420, y: 510, w: 150, h: 28 },
-        { x: 710, y: 510, w: 150, h: 28 },
+        { x: 420, y: 145, w: 150, h: 26 },
+        { x: 710, y: 145, w: 150, h: 26 },
+        { x: 420, y: 525, w: 150, h: 26 },
+        { x: 710, y: 525, w: 150, h: 26 },
       ],
       platforms: [
-        { x: 210, y: 310, w: 80, h: 100, label: "DECK-W" },
-        { x: 990, y: 310, w: 80, h: 100, label: "DECK-E" },
+        { x: 185, y: 310, w: 76, h: 100, label: "DECK-W" },
+        { x: 1019, y: 310, w: 76, h: 100, label: "DECK-E" },
+      ],
+      movingComponents: [
+        {
+          id: "bus-a",
+          label: "BUS-A",
+          x: 390,
+          y: 235,
+          minX: 360,
+          maxX: 575,
+          dockX: 468,
+          dockTolerance: 28,
+          vx: 140,
+          baseSpeed: 140,
+          radius: 18,
+          motorIndex: 0,
+        },
+        {
+          id: "bus-b",
+          label: "BUS-B",
+          x: 890,
+          y: 465,
+          minX: 705,
+          maxX: 920,
+          dockX: 812,
+          dockTolerance: 28,
+          vx: -140,
+          baseSpeed: 140,
+          radius: 18,
+          motorIndex: 1,
+        },
       ],
       motorStations: [
-        { x: 155, y: 155, radius: 32, rpm: 2.0, label: "M-01" },
-        { x: 1125, y: 155, radius: 32, rpm: -2.0, label: "M-02" },
-        { x: 640, y: 110, radius: 30, rpm: 2.4, label: "M-03" },
+        { x: 155, y: 165, radius: 34, rpm: 2.0, requiredVoltage: 60, label: "M-01" },
+        { x: 1125, y: 165, radius: 34, rpm: -2.0, requiredVoltage: 70, label: "M-02" },
       ],
     },
     {
       id: 3,
       code: "CHAMBER 04",
-      name: "Toroidal Baffle",
-      difficulty: "HIGH",
-      targetVoltage: 185,
-      halfLife: 15,
-      description: "Enclosed perimeter walls with four corner motor stations.",
+      name: "Decay Corridor",
+      difficulty: "HAZARD",
+      startVoltage: 100,
+      targetVoltage: 170,
+      halfLife: 16,
+      hasDecayTrails: true,
+      trailInterval: 0.22,
+      trailLifetime: 3.4,
+      corridorPenalty: true,
+      description: "Moving particle hazards leave decaying radioactive trails across corridors.",
       nodeCount: 5,
       hazards: [
-        { vx: 235, vy: 195 },
-        { vx: -225, vy: 210 },
-        { vx: 215, vy: -220 },
-        { vx: -205, vy: -215 },
-        { vx: 245, vy: -150 },
+        { vx: 235, vy: 185 },
+        { vx: -225, vy: 205 },
+        { vx: 215, vy: -215 },
+        { vx: -205, vy: -210 },
+        { vx: 245, vy: -145 },
       ],
       walls: [
         { x: 305, y: 235, w: 30, h: 250 },
         { x: 945, y: 235, w: 30, h: 250 },
-        { x: 555, y: 145, w: 170, h: 28 },
-        { x: 555, y: 512, w: 170, h: 28 },
+        { x: 545, y: 145, w: 190, h: 28 },
+        { x: 545, y: 512, w: 190, h: 28 },
       ],
       platforms: [
         { x: 140, y: 315, w: 84, h: 90, label: "DECK-W" },
         { x: 1056, y: 315, w: 84, h: 90, label: "DECK-E" },
       ],
       motorStations: [
-        { x: 185, y: 155, radius: 32, rpm: 2.1, label: "M-01" },
-        { x: 1095, y: 155, radius: 32, rpm: -2.1, label: "M-02" },
-        { x: 185, y: 565, radius: 32, rpm: -2.1, label: "M-03" },
-        { x: 1095, y: 565, radius: 32, rpm: 2.1, label: "M-04" },
+        { x: 185, y: 165, radius: 34, rpm: 2.2, requiredVoltage: 70, label: "M-01" },
+        { x: 1095, y: 550, radius: 34, rpm: -2.2, requiredVoltage: 85, label: "M-02" },
       ],
     },
     {
       id: 4,
       code: "CHAMBER 05",
-      name: "Dipole Shear",
+      name: "Cyclotron Containment",
       difficulty: "SEVERE",
-      targetVoltage: 215,
-      halfLife: 14,
-      description: "Inner raised platforms split corridors under heavy cross-flux.",
-      nodeCount: 6,
+      startVoltage: 105,
+      targetVoltage: 205,
+      halfLife: 16,
+      wiperTolerance: 0.05,
+      startFrictionIndex: 1,
+      sequentialMode: true,
+      hasDecayTrails: true,
+      trailInterval: 0.26,
+      trailLifetime: 2.8,
+      timeLimit: 120,
+      maxAttempts: 4,
+      arenaPaddingX: 24,
+      arenaPaddingY: 48,
+      description: "Cyclotron core: exit containment rings, engage RLY-1→2, dock BUS-A/B [F], balance M-01/M-02 & lock [C].",
+      nodeCount: 7,
       hazards: [
-        { vx: 250, vy: 205 },
-        { vx: -240, vy: 220 },
-        { vx: 230, vy: -230 },
-        { vx: -220, vy: -225 },
-        { vx: 260, vy: -155 },
-        { vx: -250, vy: 145 },
+        { vx: 230, vy: 190 },
+        { vx: -225, vy: 205 },
+        { vx: 215, vy: -215 },
+        { vx: -210, vy: -205 },
+      ],
+      containmentRings: [
+        {
+          id: "ring-inner",
+          label: "RING-I",
+          cx: 640,
+          cy: 360,
+          radius: 116,
+          thickness: 14,
+          angle: 0.4,
+          angularVel: 0.36,
+          gapCount: 2,
+          gapAngle: 1.25,
+          color: "#38bdf8",
+        },
+        {
+          id: "ring-outer",
+          label: "RING-II",
+          cx: 640,
+          cy: 360,
+          radius: 194,
+          thickness: 14,
+          angle: 1.9,
+          angularVel: -0.25,
+          gapCount: 2,
+          gapAngle: 1.25,
+          color: "#818cf8",
+        },
       ],
       walls: [
-        { x: 240, y: 165, w: 155, h: 28 },
-        { x: 885, y: 165, w: 155, h: 28 },
-        { x: 240, y: 512, w: 155, h: 28 },
-        { x: 885, y: 512, w: 155, h: 28 },
+        { x: 185, y: 180, w: 145, h: 24 },
+        { x: 950, y: 180, w: 145, h: 24 },
+        { x: 185, y: 472, w: 145, h: 24 },
+        { x: 950, y: 472, w: 145, h: 24 },
       ],
       platforms: [
-        { x: 450, y: 295, w: 46, h: 130, label: "PYLON-L" },
-        { x: 784, y: 295, w: 46, h: 130, label: "PYLON-R" },
+        { x: 356, y: 295, w: 42, h: 130, label: "PYLON-L" },
+        { x: 882, y: 295, w: 42, h: 130, label: "PYLON-R" },
+      ],
+      relays: [
+        { id: "rly-1", label: "RLY-1", x: 485, y: 360, radius: 22, order: 1 },
+        { id: "rly-2", label: "RLY-2", x: 795, y: 360, radius: 22, order: 2 },
+      ],
+      movingComponents: [
+        {
+          id: "bus-a",
+          label: "BUS-A",
+          x: 220,
+          y: 120,
+          minX: 170,
+          maxX: 390,
+          dockX: 280,
+          dockTolerance: 28,
+          vx: 150,
+          baseSpeed: 150,
+          radius: 18,
+          motorIndex: 0,
+        },
+        {
+          id: "bus-b",
+          label: "BUS-B",
+          x: 1060,
+          y: 545,
+          minX: 890,
+          maxX: 1110,
+          dockX: 1000,
+          dockTolerance: 28,
+          vx: -150,
+          baseSpeed: 150,
+          radius: 18,
+          motorIndex: 1,
+        },
+      ],
+      gates: [
+        { x: 632, y: 66, w: 16, h: 86, period: 4.6, duty: 0.36, phase: 0, label: "FLUX-N" },
+        { x: 416, y: 225, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 1.4, label: "GATE-L" },
+        { x: 848, y: 435, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 2.8, label: "GATE-R" },
       ],
       motorStations: [
-        { x: 150, y: 360, radius: 35, rpm: 2.5, label: "M-01" },
-        { x: 1130, y: 360, radius: 35, rpm: -2.5, label: "M-02" },
-        { x: 640, y: 120, radius: 30, rpm: 2.2, label: "M-03" },
-        { x: 200, y: 596, radius: 30, rpm: -2.2, label: "M-04" },
+        { x: 106, y: 360, radius: 34, rpm: 2.6, requiredVoltage: 62, label: "M-01" },
+        { x: 1174, y: 360, radius: 34, rpm: -2.6, requiredVoltage: 118, label: "M-02" },
       ],
     },
     {
       id: 5,
       code: "CHAMBER 06",
-      name: "Critical Containment",
+      name: "Isotope Core",
       difficulty: "EXTREME",
-      targetVoltage: 250,
-      halfLife: 12,
-      description: "Maximum potentiometer load with 7 decay orbs and full lab grid.",
-      nodeCount: 6,
+      isFinal: true,
+      startVoltage: 130,
+      targetVoltage: 230,
+      halfLife: 14,
+      wiperTolerance: 0.04,
+      startFrictionIndex: 1,
+      sequentialMode: true,
+      hasDecayTrails: true,
+      movingTrails: true,
+      trailInterval: 0.16,
+      trailLifetime: 3.0,
+      corridorPenalty: true,
+      maxAttempts: 5,
+      timeLimit: 130,
+      arenaPaddingX: 20,
+      arenaPaddingY: 48,
+      playerSpawn: { x: 415, y: 360 },
+      description: "Final Isotope Core: breach shield, RLY 1→3, dock BUS [F], dodge fast trails & lock 3 calibration points [C].",
+      nodeCount: 7,
+      isotopeCore: { x: 640, y: 360, radius: 42 },
+      containmentRings: [
+        {
+          id: "ring-core",
+          label: "CORE-SHIELD",
+          cx: 640,
+          cy: 360,
+          radius: 138,
+          thickness: 14,
+          angle: 0.3,
+          angularVel: 0.36,
+          gapCount: 3,
+          gapAngle: 0.96,
+          color: "#f43f5e",
+        },
+      ],
+      calibrationPoints: [
+        { id: "cal-1", label: "CAL-1", pos: 0.32, m1Req: 120, m2Req: 55 },
+        { id: "cal-2", label: "CAL-2", pos: 0.72, m1Req: 50, m2Req: 145 },
+        { id: "cal-3", label: "CAL-3", pos: 0.54, m1Req: 92, m2Req: 112 },
+      ],
       hazards: [
-        { vx: 270, vy: 220 },
-        { vx: -260, vy: 235 },
-        { vx: 250, vy: -245 },
-        { vx: -240, vy: -240 },
-        { vx: 280, vy: -170 },
-        { vx: -270, vy: 160 },
-        { vx: 180, vy: 275 },
+        { vx: 280, vy: 220 },
+        { vx: -275, vy: 230 },
+        { vx: 270, vy: -240 },
+        { vx: -265, vy: -235 },
+        { vx: 295, vy: -175 },
+        { vx: -285, vy: 170 },
       ],
       walls: [
-        { x: 235, y: 225, w: 28, h: 270 },
-        { x: 1017, y: 225, w: 28, h: 270 },
-        { x: 435, y: 145, w: 155, h: 28 },
-        { x: 690, y: 145, w: 155, h: 28 },
-        { x: 435, y: 512, w: 155, h: 28 },
-        { x: 690, y: 512, w: 155, h: 28 },
+        { x: 180, y: 215, w: 135, h: 24 },
+        { x: 965, y: 215, w: 135, h: 24 },
+        { x: 180, y: 476, w: 135, h: 24 },
+        { x: 965, y: 476, w: 135, h: 24 },
       ],
       platforms: [
-        { x: 355, y: 325, w: 64, h: 70, label: "CORE-W" },
-        { x: 861, y: 325, w: 64, h: 70, label: "CORE-E" },
+        { x: 255, y: 295, w: 42, h: 130, label: "PYLON-W" },
+        { x: 983, y: 295, w: 42, h: 130, label: "PYLON-E" },
+      ],
+      relays: [
+        { id: "rly-1", label: "RLY-1", x: 145, y: 545, radius: 22, order: 1 },
+        { id: "rly-2", label: "RLY-2", x: 1135, y: 165, radius: 22, order: 2 },
+        { id: "rly-3", label: "RLY-3", x: 640, y: 446, radius: 22, order: 3 },
+      ],
+      movingComponents: [
+        {
+          id: "bus-a",
+          label: "BUS-A",
+          x: 510,
+          y: 120,
+          minX: 430,
+          maxX: 850,
+          dockX: 640,
+          dockTolerance: 24,
+          vx: 185,
+          baseSpeed: 185,
+          radius: 18,
+          motorIndex: 0,
+        },
+        {
+          id: "bus-b",
+          label: "BUS-B",
+          x: 770,
+          y: 552,
+          minX: 430,
+          maxX: 850,
+          dockX: 640,
+          dockTolerance: 24,
+          vx: -185,
+          baseSpeed: 185,
+          radius: 18,
+          motorIndex: 1,
+        },
+      ],
+      gates: [
+        { x: 632, y: 50, w: 16, h: 52, period: 3.4, duty: 0.4, phase: 0, label: "FLUX-N" },
+        { x: 382, y: 175, w: 16, h: 115, period: 3.8, duty: 0.38, phase: 1.0, label: "FLUX-W" },
+        { x: 882, y: 425, w: 16, h: 115, period: 3.8, duty: 0.38, phase: 2.9, label: "FLUX-E" },
       ],
       motorStations: [
-        { x: 145, y: 150, radius: 32, rpm: 2.8, label: "M-01" },
-        { x: 1135, y: 150, radius: 32, rpm: -2.8, label: "M-02" },
-        { x: 145, y: 570, radius: 32, rpm: -2.8, label: "M-03" },
-        { x: 1135, y: 570, radius: 32, rpm: 2.8, label: "M-04" },
+        { x: 102, y: 165, radius: 34, rpm: 3.0, requiredVoltage: 120, label: "M-01" },
+        { x: 1178, y: 550, radius: 34, rpm: -3.0, requiredVoltage: 55, label: "M-02" },
       ],
     },
   ]);
@@ -417,7 +593,21 @@
     }
 
     playSuccess() {
-      this._playTone(523, 1046, 0.28, "sine", 0.2);
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        window.setTimeout(() => {
+          this._playTone(freq, freq * 1.04, 0.22, "sine", 0.16);
+        }, idx * 75);
+      });
+    }
+
+    playLockFail() {
+      this._playTone(230, 120, 0.22, "sawtooth", 0.15);
+      window.setTimeout(() => this._playTone(150, 90, 0.2, "square", 0.12), 110);
+    }
+
+    playTimerTick() {
+      this._playTone(920, 820, 0.045, "triangle", 0.08);
     }
 
     playPulse() {
@@ -623,30 +813,140 @@
 
     updateLaboratorySystems(world, dt, fxQuality) {
       for (const motor of world.motorStations) {
-        const speedMultiplier = motor.active ? 2.1 : 1.0;
-        motor.angle += motor.rpm * speedMultiplier * dt;
+        const targetSpin = motor.active ? motor.rpm * 2.8 : motor.rpm * 0.35;
+        motor.spinSpeed += (targetSpin - motor.spinSpeed) * Math.min(1, dt * 6);
+        motor.angle += motor.spinSpeed * dt;
+        motor.activationAnim = Math.max(0, Math.min(1, motor.activationAnim + (motor.active ? 2.5 : -2.5) * dt));
+        if (motor.surgeTimer > 0) {
+          motor.surgeTimer = Math.max(0, motor.surgeTimer - dt * 1.8);
+        }
+
         motor.sparkTimer -= dt;
         if (motor.sparkTimer <= 0) {
-          motor.sparkTimer = fxQuality === "high" ? 0.35 + Math.random() * 0.45 : 0.9 + Math.random() * 0.6;
+          motor.sparkTimer = fxQuality === "high"
+            ? (motor.active ? 0.18 + Math.random() * 0.25 : 0.45 + Math.random() * 0.5)
+            : 0.9 + Math.random() * 0.6;
           const a = Math.random() * Math.PI * 2;
           const sx = motor.x + Math.cos(a) * (motor.radius * 0.85);
           const sy = motor.y + Math.sin(a) * (motor.radius * 0.85);
           world.particles.push({
             x: sx,
             y: sy,
-            vx: Math.cos(a) * (35 + Math.random() * 55),
-            vy: Math.sin(a) * (35 + Math.random() * 55),
-            size: 2.2,
+            vx: Math.cos(a) * (motor.active ? 55 + Math.random() * 65 : 25 + Math.random() * 40),
+            vy: Math.sin(a) * (motor.active ? 55 + Math.random() * 65 : 25 + Math.random() * 40),
+            size: motor.active ? 2.6 : 1.9,
             color: motor.active ? CONFIG.COLORS.MOTOR_ROTOR_ACTIVE : CONFIG.COLORS.MOTOR_ROTOR_STANDBY,
-            life: 0.22,
-            maxLife: 0.22,
+            life: 0.24,
+            maxLife: 0.24,
           });
         }
       }
 
       for (const conn of world.connections) {
-        const motorBoost = conn.motor && conn.motor.active ? 1.8 : 1.0;
+        const motorBoost = conn.motor && conn.motor.active ? 2.1 : 1.0;
         conn.pulseOffset = (conn.pulseOffset + conn.speed * motorBoost * dt) % 1;
+      }
+
+      if (world.isotopeCore) {
+        const core = world.isotopeCore;
+        const lockRatio = core.totalLocks > 0 ? core.lockedCount / core.totalLocks : 0;
+        core.spin += (1.1 + lockRatio * 2.2 + (core.stabilized ? 2.6 : 0)) * dt;
+        core.sparkTimer -= dt;
+        if (core.sparkTimer <= 0) {
+          core.sparkTimer = fxQuality === "high" ? 0.14 : 0.4;
+          const a = Math.random() * Math.PI * 2;
+          const r = core.radius * (0.85 + Math.random() * 0.25);
+          world.particles.push({
+            x: core.x + Math.cos(a) * r,
+            y: core.y + Math.sin(a) * r,
+            vx: Math.cos(a + 1.1) * (40 + lockRatio * 65),
+            vy: Math.sin(a + 1.1) * (40 + lockRatio * 65),
+            size: core.stabilized ? 3.0 : 2.1,
+            color: core.stabilized ? "#34d399" : lockRatio > 0 ? "#38bdf8" : "#fb7185",
+            life: 0.35,
+            maxLife: 0.35,
+          });
+        }
+      }
+    }
+
+    /**
+     * Updates sliding moving electrical components under current room friction.
+     */
+    updateMovingComponents(world, dt, frictionMode) {
+      for (const comp of world.movingComponents) {
+        if (frictionMode.id === "zero") {
+          // In ZERO-FRICTION, couplers maintain momentum and glide continuously along rail
+          if (Math.abs(comp.vx) < comp.baseSpeed * 0.85) {
+            const dir = comp.vx >= 0 ? 1 : -1;
+            comp.vx += dir * 240 * dt;
+          }
+        } else {
+          // In HIGH-FRICTION, strong electromagnetic drag brakes moving components cleanly
+          const damping = Math.exp(-frictionMode.componentDrag * dt);
+          comp.vx *= damping;
+          if (Math.abs(comp.vx) < 4) comp.vx = 0;
+        }
+
+        comp.x += comp.vx * dt;
+        if (comp.x < comp.minX) {
+          comp.x = comp.minX;
+          comp.vx = Math.abs(comp.vx) || comp.baseSpeed;
+        } else if (comp.x > comp.maxX) {
+          comp.x = comp.maxX;
+          comp.vx = -(Math.abs(comp.vx) || comp.baseSpeed);
+        }
+
+        const inDock = Math.abs(comp.x - comp.dockX) <= comp.dockTolerance;
+        const braked = Math.abs(comp.vx) <= 28;
+        comp.inDockZone = inDock;
+        comp.docked = (!world.level.sequentialMode || world.sequenceStage >= 2) &&
+          inDock &&
+          (braked || frictionMode.id === "high");
+      }
+    }
+
+    /**
+     * Updates oscillating electromagnetic barrier gates (warning strobe -> active barrier).
+     */
+    updateEnvironmentalGates(world) {
+      for (const gate of world.gates) {
+        const cyclePos = ((world.elapsed + gate.phase) % gate.period) / gate.period;
+        const activeStart = 1 - gate.duty;
+        const warnStart = Math.max(0, activeStart - 0.16);
+        gate.active = cyclePos >= activeStart;
+        gate.warning = !gate.active && cyclePos >= warnStart;
+      }
+    }
+
+    /**
+     * Rotates physical segmented cyclotron containment rings; high-friction mode dampens spin.
+     */
+    updateContainmentRings(world, dt, frictionMode) {
+      if (!world.containmentRings || world.containmentRings.length === 0) return;
+      const spinScale = frictionMode && frictionMode.id === "high" ? 0.45 : 1.0;
+      for (const ring of world.containmentRings) {
+        ring.angle = (ring.angle + ring.angularVel * spinScale * dt) % (Math.PI * 2);
+      }
+    }
+
+    /**
+     * Updates radioactive particle trail decay timers and removes expired trails.
+     */
+    updateDecayTrails(trails, dt) {
+      for (let i = trails.length - 1; i >= 0; i--) {
+        const t = trails[i];
+        if (t.vx || t.vy) {
+          t.x += (t.vx || 0) * dt;
+          t.y += (t.vy || 0) * dt;
+          t.vx *= 0.992;
+          t.vy *= 0.992;
+        }
+        t.age += dt;
+        t.life -= dt;
+        if (t.life <= 0) {
+          trails.splice(i, 1);
+        }
       }
     }
   }
@@ -795,12 +1095,84 @@
         if (hit) impacts.push(hit);
       }
 
+      if (world.isotopeCore) {
+        const hit = this.resolveCircleVsStaticCircle(
+          body,
+          world.isotopeCore,
+          Math.min(1.0, restitution + 0.2)
+        );
+        if (hit) impacts.push(hit);
+      }
+
       if (world.potentiometer && world.potentiometer.bench) {
         const hit = this.resolveCircleVsStaticRect(body, world.potentiometer.bench, restitution);
         if (hit) impacts.push(hit);
       }
 
+      if (world.gates) {
+        for (const gate of world.gates) {
+          if (!gate.active) continue;
+          const hit = this.resolveCircleVsStaticRect(body, gate, restitution);
+          if (hit) {
+            hit.isGate = true;
+            impacts.push(hit);
+          }
+        }
+      }
+
+      if (world.containmentRings) {
+        for (const ring of world.containmentRings) {
+          const hit = this.resolveCircleVsRingArcs(body, ring, restitution);
+          if (hit) impacts.push(hit);
+        }
+      }
+
       return impacts;
+    }
+
+    resolveCircleVsRingArcs(body, ring, restitution = 0.6) {
+      const dx = body.x - ring.cx;
+      const dy = body.y - ring.cy;
+      const dist = Math.hypot(dx, dy);
+      const halfThick = ring.thickness * 0.5;
+      if (
+        dist < 0.001 ||
+        dist < ring.radius - halfThick - body.radius ||
+        dist > ring.radius + halfThick + body.radius
+      ) {
+        return null;
+      }
+
+      const theta = Math.atan2(dy, dx);
+      for (let g = 0; g < ring.gapCount; g++) {
+        const gapCenter = ring.angle + (Math.PI * 2 * g) / ring.gapCount;
+        const angDiff = Math.abs(Math.atan2(Math.sin(theta - gapCenter), Math.cos(theta - gapCenter)));
+        if (angDiff < ring.gapAngle * 0.5) {
+          return null;
+        }
+      }
+
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const sign = dist >= ring.radius ? 1 : -1;
+      const nx = ux * sign;
+      const ny = uy * sign;
+      const targetDist = ring.radius + sign * (halfThick + body.radius);
+      body.x = ring.cx + ux * targetDist;
+      body.y = ring.cy + uy * targetDist;
+
+      const vn = body.vx * nx + body.vy * ny;
+      if (vn < 0) {
+        body.vx -= (1 + restitution) * vn * nx;
+        body.vy -= (1 + restitution) * vn * ny;
+      }
+
+      const contactDist = ring.radius + sign * halfThick;
+      return {
+        x: ring.cx + ux * contactDist,
+        y: ring.cy + uy * contactDist,
+        speed: Math.abs(vn),
+      };
     }
 
     resolveDynamicCircles(a, b, restitution = 0.85) {
@@ -1339,33 +1711,36 @@
 
       for (const m of motorStations) {
         const accent = m.active ? CONFIG.COLORS.MOTOR_ROTOR_ACTIVE : CONFIG.COLORS.MOTOR_ROTOR_STANDBY;
-        const fieldRadius = m.radius + CONFIG.MOTOR_ACTIVATION_RANGE;
+        const chargeRatio = Math.min(1, Math.max(0, m.suppliedVoltage / m.requiredVoltage));
 
-        // Activation proximity field ring (subtle dashed ring when standby)
-        if (!m.active) {
-          ctx.save();
-          ctx.setLineDash([5, 6]);
-          ctx.strokeStyle = "rgba(251, 191, 36, 0.3)";
-          ctx.lineWidth = 1.5;
+        // Activation surge wave animation when motor transitions ONLINE
+        if (m.surgeTimer > 0) {
+          const expand = 1 - m.surgeTimer;
+          ctx.strokeStyle = `rgba(52, 211, 153, ${m.surgeTimer * 0.85})`;
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(m.x, m.y, fieldRadius, 0, Math.PI * 2);
+          ctx.arc(m.x, m.y, m.radius + expand * 38, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.restore();
-
-          if (m.activationProgress > 0) {
-            ctx.strokeStyle = "#34d399";
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(
-              m.x,
-              m.y,
-              m.radius + 7,
-              -Math.PI / 2,
-              -Math.PI / 2 + Math.PI * 2 * m.activationProgress
-            );
-            ctx.stroke();
-          }
         }
+
+        // Voltage threshold progress ring around housing
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius + 7, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(
+          m.x,
+          m.y,
+          m.radius + 7,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * chargeRatio
+        );
+        ctx.stroke();
 
         // Outer housing
         ctx.fillStyle = CONFIG.COLORS.MOTOR_HOUSING;
@@ -1377,18 +1752,18 @@
         ctx.stroke();
 
         // Stator ring ticks
-        ctx.strokeStyle = m.active ? "rgba(52, 211, 153, 0.45)" : "rgba(251, 191, 36, 0.35)";
+        ctx.strokeStyle = m.active ? "rgba(52, 211, 153, 0.55)" : "rgba(251, 191, 36, 0.32)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.radius * 0.76, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Spinning rotor vanes
+        // Spinning rotor vanes (speed reflects distributed voltage activation)
         ctx.save();
         ctx.translate(m.x, m.y);
         ctx.rotate(m.angle);
         ctx.strokeStyle = m.active ? "#a7f3d0" : "#fde68a";
-        ctx.lineWidth = 3;
+        ctx.lineWidth = m.active ? 3.5 : 2.5;
         for (let b = 0; b < 4; b++) {
           const a = (Math.PI / 2) * b;
           ctx.beginPath();
@@ -1404,12 +1779,16 @@
         ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Station ID & status label
+        // Station ID & individual voltage requirement readout
         ctx.font = "700 10px ui-monospace, Consolas, monospace";
         ctx.fillStyle = m.active ? "#a7f3d0" : "#fef3c7";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillText(`${m.label} ${m.active ? "ON" : "STBY"}`, m.x, m.y + m.radius + 5);
+        ctx.fillText(
+          `${m.label} ${m.suppliedVoltage.toFixed(0)}/${m.requiredVoltage}V ${m.active ? "ON" : "WAIT"}`,
+          m.x,
+          m.y + m.radius + 10
+        );
       }
 
       ctx.restore();
@@ -1419,7 +1798,7 @@
      * Draws the interactive Half-Life Potentiometer console, resistive track,
      * half-life alignment window, draggable wiper contact & voltage divider readout.
      */
-    drawPotentiometer(pot, elapsed) {
+    drawPotentiometer(pot, elapsed, showWiperGuide = false) {
       const ctx = this.ctx;
       const b = pot.bench;
       const accent = pot.aligned ? "#34d399" : "#fb7185";
@@ -1504,6 +1883,30 @@
       ctx.lineTo(targetX, trackY + 10);
       ctx.stroke();
 
+      // Multi-point calibration waypoints (Level 6: Isotope Core)
+      if (pot.calibrationPoints && pot.calibrationPoints.length > 0) {
+        for (let i = 0; i < pot.calibrationPoints.length; i++) {
+          const cp = pot.calibrationPoints[i];
+          const cpx = trackX + cp.pos * trackW;
+          const isCurrent = i === pot.calibrationIndex;
+          const color = cp.completed ? "#34d399" : isCurrent ? "#fbbf24" : "#64748b";
+
+          ctx.fillStyle = cp.completed ? "#064e3b" : "#0f172a";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = isCurrent ? 2 : 1.5;
+          ctx.beginPath();
+          ctx.arc(cpx, trackY - 14, isCurrent ? 6.5 : 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = "800 8px ui-monospace, Consolas, monospace";
+          ctx.fillStyle = cp.completed ? "#a7f3d0" : color;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(cp.completed ? "✓" : String(i + 1), cpx, trackY - 14);
+        }
+      }
+
       // Energized portion of track up to wiper
       const wiperX = trackX + pot.wiperPos * trackW;
       ctx.fillStyle = pot.aligned ? "rgba(52, 211, 153, 0.45)" : "rgba(56, 189, 248, 0.38)";
@@ -1542,6 +1945,408 @@
         ctx.textBaseline = "middle";
         ctx.fillText(dir, wiperX + (pot.wiperPos < pot.targetPos ? 20 : -20), trackY);
       }
+
+      // Beginner guide callout pointing to the draggable wiper in Step 1 of Level 1
+      if (showWiperGuide) {
+        const bob = Math.sin(elapsed * 5) * 4;
+        ctx.font = "700 11px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = "#7dd3fc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("▼ DRAG WIPER OR PRESS [E]", wiperX, b.y - 6 + bob);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Subtle ambient visual cue reflecting ZERO-FRICTION vs HIGH-FRICTION room state.
+     */
+    drawFrictionAtmosphere(world, elapsed) {
+      const ctx = this.ctx;
+      const mode = FRICTION_MODES[world.frictionIndex];
+      const b = world.bounds;
+      ctx.save();
+
+      if (mode.id === "zero") {
+        // Horizontal cyan slipstream lines indicating frictionless glide
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const y = b.y + 65 + i * 95;
+          const x = b.x + ((elapsed * 220 + i * 190) % Math.max(100, b.w - 110));
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 90, y);
+        }
+        ctx.stroke();
+      } else {
+        // Warm amber perimeter dampening glow for HIGH-FRICTION
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.16)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Draws moving electrical bus couplers, guide rails, and contact dock sockets.
+     */
+    drawMovingComponents(components, elapsed) {
+      if (!components || components.length === 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+
+      for (const c of components) {
+        // Guide rail track
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(c.minX - 10, c.y);
+        ctx.lineTo(c.maxX + 10, c.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Contact Dock Socket zone
+        const dockW = c.dockTolerance * 2;
+        const dockColor = c.docked ? "#34d399" : c.inDockZone ? "#38bdf8" : "#f59e0b";
+        ctx.fillStyle = c.docked
+          ? "rgba(52, 211, 153, 0.24)"
+          : c.inDockZone
+            ? "rgba(56, 189, 248, 0.25)"
+            : "rgba(245, 158, 11, 0.12)";
+        ctx.strokeStyle = dockColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        this._roundedRect(ctx, c.dockX - c.dockTolerance, c.y - 20, dockW, 40, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "700 9px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = dockColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(
+          c.docked ? "LOCKED" : c.inDockZone ? "BRAKE [F]!" : "DOCK",
+          c.dockX,
+          c.y - 23
+        );
+
+        // Sliding Electrical Bus Coupler body
+        const bodyStroke = c.docked ? "#34d399" : "#38bdf8";
+        ctx.fillStyle = "#16263d";
+        ctx.strokeStyle = bodyStroke;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated copper contact pins
+        const pulse = 0.6 + Math.sin(elapsed * 8) * 0.35;
+        ctx.fillStyle = c.docked ? `rgba(52, 211, 153, ${pulse})` : `rgba(251, 191, 36, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = "700 10px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = c.docked ? "#a7f3d0" : "#e0f2fe";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(c.label, c.x, c.y + c.radius + 5);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Draws radioactive particle trail nodes with live circular decay timers.
+     */
+    drawDecayTrails(trails, elapsed) {
+      if (!trails || trails.length === 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+
+      for (const t of trails) {
+        const lifeRatio = Math.max(0, t.life / t.maxLife);
+        const armed = t.age >= t.activeDelay;
+        const pulse = armed ? 0.88 + Math.sin(elapsed * 9 + t.x) * 0.12 : 0.45;
+        const r = t.radius * (0.65 + 0.35 * lifeRatio);
+
+        ctx.globalAlpha = lifeRatio * (armed ? 0.85 : 0.4);
+
+        // Radioactive haze
+        ctx.fillStyle = armed ? "rgba(163, 230, 53, 0.22)" : "rgba(251, 191, 36, 0.16)";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, r * 1.65 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Core puddle
+        ctx.fillStyle = armed ? "rgba(251, 113, 133, 0.52)" : "rgba(251, 191, 36, 0.4)";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Circular decay timer ring (shrinks to 0 as trail decays and disappears)
+        ctx.strokeStyle = armed ? "#bef264" : "#fde68a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(
+          t.x,
+          t.y,
+          r + 2,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * lifeRatio
+        );
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Draws pulsing electromagnetic environmental barrier gates.
+     */
+    drawGates(gates, elapsed) {
+      if (!gates || gates.length === 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+
+      for (const g of gates) {
+        if (g.active) {
+          const flicker = 0.72 + Math.sin(elapsed * 24 + g.x) * 0.22;
+          ctx.fillStyle = `rgba(251, 113, 133, ${0.35 * flicker})`;
+          ctx.strokeStyle = "#fb7185";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          this._roundedRect(ctx, g.x, g.y, g.w, g.h, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = "#ffe4e6";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          if (g.h >= g.w) {
+            ctx.moveTo(g.x + g.w / 2, g.y + 4);
+            ctx.lineTo(g.x + g.w / 2, g.y + g.h - 4);
+          } else {
+            ctx.moveTo(g.x + 4, g.y + g.h / 2);
+            ctx.lineTo(g.x + g.w - 4, g.y + g.h / 2);
+          }
+          ctx.stroke();
+        } else if (g.warning) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(g.x + 2, g.y + 2, Math.max(4, g.w - 4), Math.max(4, g.h - 4));
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.28)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(g.x + 3, g.y + 3, Math.max(2, g.w - 6), Math.max(2, g.h - 6));
+        }
+
+        // Emitter end-caps
+        ctx.fillStyle = g.active ? "#fb7185" : g.warning ? "#fbbf24" : "#475569";
+        ctx.beginPath();
+        ctx.arc(g.x + g.w / 2, g.y + 4, 4, 0, Math.PI * 2);
+        ctx.arc(g.x + g.w / 2, g.y + g.h - 4, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Draws sequential interactive Relay Switches (RLY-1, RLY-2, RLY-3).
+     */
+    drawRelays(relays, nextOrder, elapsed) {
+      if (!relays || relays.length === 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+
+      for (const r of relays) {
+        const isNext = !r.activated && r.order === nextOrder;
+        const stroke = r.activated ? "#34d399" : isNext ? "#38bdf8" : "#64748b";
+
+        if (isNext) {
+          const pulse = 1 + Math.sin(elapsed * 6) * 0.14;
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius * 1.45 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = r.activated ? "rgba(16, 65, 58, 0.9)" : "#0f172a";
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "800 12px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = r.activated ? "#a7f3d0" : isNext ? "#7dd3fc" : "#94a3b8";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(r.activated ? "✓" : String(r.order), r.x, r.y);
+
+        ctx.font = "700 9px ui-monospace, Consolas, monospace";
+        ctx.textBaseline = "top";
+        ctx.fillText(r.label, r.x, r.y + r.radius + 4);
+      }
+
+      ctx.restore();
+    }
+
+    drawPhysicalContainmentRings(rings, elapsed) {
+      if (!rings || rings.length === 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+
+      for (const ring of rings) {
+        const sectorStep = (Math.PI * 2) / ring.gapCount;
+        const halfGap = ring.gapAngle * 0.5;
+        const pulse = 0.72 + Math.sin(elapsed * 4.5 + ring.radius) * 0.28;
+
+        // Subtle orbital track guide across the gaps
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(ring.cx, ring.cy, ring.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let g = 0; g < ring.gapCount; g++) {
+          const arcStart = ring.angle + sectorStep * g + halfGap;
+          const arcEnd = ring.angle + sectorStep * (g + 1) - halfGap;
+          if (arcEnd <= arcStart) continue;
+
+          // Energy aura along the solid barrier arc
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.18 * pulse})`;
+          ctx.lineWidth = ring.thickness + 8;
+          ctx.lineCap = "butt";
+          ctx.beginPath();
+          ctx.arc(ring.cx, ring.cy, ring.radius, arcStart, arcEnd);
+          ctx.stroke();
+
+          // Armored metallic ring wall
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = ring.thickness;
+          ctx.beginPath();
+          ctx.arc(ring.cx, ring.cy, ring.radius, arcStart, arcEnd);
+          ctx.stroke();
+
+          // Charged cyclotron core rail
+          ctx.strokeStyle = ring.color || "#38bdf8";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(ring.cx, ring.cy, ring.radius, arcStart, arcEnd);
+          ctx.stroke();
+
+          // Aperture beacons marking gap entry/exit edges
+          for (const edgeAng of [arcStart, arcEnd]) {
+            const ex = ring.cx + Math.cos(edgeAng) * ring.radius;
+            const ey = ring.cy + Math.sin(edgeAng) * ring.radius;
+            ctx.fillStyle = "#34d399";
+            ctx.beginPath();
+            ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    drawIsotopeCore(core, world, elapsed) {
+      if (!core) return;
+      const ctx = this.ctx;
+      const pulse = 0.78 + Math.sin(elapsed * 5.2) * 0.22;
+      const ratio = core.totalLocks > 0 ? core.lockedCount / core.totalLocks : 0;
+      const glowColor = core.stabilized
+        ? `rgba(52, 211, 153, ${0.42 * pulse})`
+        : ratio > 0
+          ? `rgba(56, 189, 248, ${0.34 * pulse})`
+          : `rgba(244, 63, 94, ${0.34 * pulse})`;
+      const accent = core.stabilized ? "#34d399" : ratio > 0 ? "#38bdf8" : "#f43f5e";
+
+      ctx.save();
+
+      // Reactor aura
+      const grad = ctx.createRadialGradient(core.x, core.y, 6, core.x, core.y, core.radius * 1.9);
+      grad.addColorStop(0, glowColor);
+      grad.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, core.radius * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Armored containment pedestal
+      ctx.fillStyle = "#0b1326";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, core.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rotating magnetic fins inside reactor housing
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 4; i++) {
+        const a = core.spin + (Math.PI * i) / 2;
+        ctx.beginPath();
+        ctx.moveTo(core.x + Math.cos(a) * 14, core.y + Math.sin(a) * 14);
+        ctx.lineTo(core.x + Math.cos(a) * (core.radius - 6), core.y + Math.sin(a) * (core.radius - 6));
+        ctx.stroke();
+      }
+
+      // Calibration lock progress ring around perimeter
+      if (core.totalLocks > 0) {
+        const step = (Math.PI * 2) / core.totalLocks;
+        for (let i = 0; i < core.totalLocks; i++) {
+          const locked = core.stabilized || i < core.lockedCount;
+          ctx.strokeStyle = locked ? "#34d399" : "rgba(148, 163, 184, 0.3)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(
+            core.x,
+            core.y,
+            core.radius + 7,
+            -Math.PI / 2 + step * i + 0.1,
+            -Math.PI / 2 + step * (i + 1) - 0.1
+          );
+          ctx.stroke();
+        }
+      }
+
+      // Glowing central plasma nucleus
+      ctx.fillStyle = core.stabilized ? "#a7f3d0" : "#fecdd3";
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, 12 + pulse * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Label readout
+      ctx.font = "800 9px ui-monospace, Consolas, monospace";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const label = core.stabilized
+        ? "CORE STABLE"
+        : `CORE ${core.lockedCount}/${core.totalLocks}`;
+      ctx.fillText(label, core.x, core.y + core.radius + 12);
 
       ctx.restore();
     }
@@ -1649,6 +2454,101 @@
       }
       ctx.restore();
     }
+
+    /**
+     * Draws screen flash feedback & multi-stage Level Completion Animation.
+     */
+    drawEffectsOverlay(world) {
+      const ctx = this.ctx;
+
+      // Short visual flash on calibration lock success/fail
+      if (world.flashTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = world.flashColor || "rgba(251, 113, 133, 0.2)";
+        ctx.globalAlpha = Math.min(1, world.flashTimer * 2.4);
+        ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+        ctx.restore();
+      }
+
+      if (!world.circuitCompleted) return;
+
+      const duration = world.circuitCompleteDuration || 1.5;
+      const p = Math.max(0, Math.min(1, 1 - world.circuitCompleteTimer / duration));
+      const cx = this.logicalWidth / 2;
+      const cy = this.logicalHeight / 2;
+      const isFinal = Boolean(world.level.isFinal);
+
+      ctx.save();
+
+      // Concentric emerald & cyan shockwaves from central cyclotron
+      const waveCount = isFinal ? 5 : 3;
+      for (let w = 0; w < waveCount; w++) {
+        const waveP = Math.max(0, p - w * (isFinal ? 0.11 : 0.14));
+        if (waveP <= 0) continue;
+        const r = 40 + waveP * (isFinal ? 660 : 560);
+        ctx.strokeStyle =
+          isFinal && w % 3 === 2
+            ? `rgba(251, 191, 36, ${(1 - waveP) * 0.72})`
+            : w % 2 === 0
+              ? `rgba(52, 211, 153, ${(1 - waveP) * 0.82})`
+              : `rgba(56, 189, 248, ${(1 - waveP) * 0.75})`;
+        ctx.lineWidth = (isFinal ? 5 : 4) - w * 0.7;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Synchronized energy beams from both twin motors (and relays on finale) to cyclotron core
+      for (const m of world.motorStations) {
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.45 + Math.sin(p * Math.PI) * 0.5})`;
+        ctx.lineWidth = (isFinal ? 4.5 : 3) + Math.sin(p * Math.PI) * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+      }
+      if (isFinal) {
+        for (const r of world.relays) {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 + Math.sin(p * Math.PI * 2) * 0.35})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+        }
+      }
+
+      // Completion banner pulse
+      const bannerAlpha = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+      ctx.globalAlpha = Math.max(isFinal ? 0.35 : 0.2, bannerAlpha);
+      ctx.fillStyle = "rgba(6, 15, 32, 0.88)";
+      ctx.strokeStyle = isFinal ? "#38bdf8" : "#34d399";
+      ctx.lineWidth = isFinal ? 2.5 : 2;
+      const bw = isFinal ? 560 : 500;
+      const bh = isFinal ? 84 : 72;
+      ctx.beginPath();
+      this._roundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `800 ${isFinal ? 24 : 22}px ui-monospace, Consolas, monospace`;
+      ctx.fillStyle = "#a7f3d0";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isFinal ? "ISOTOPE CORE STABILIZED" : "CIRCUIT SYNCHRONIZED", cx, cy - 12);
+
+      ctx.font = "600 12px ui-monospace, Consolas, monospace";
+      ctx.fillStyle = isFinal ? "#fde68a" : "#7dd3fc";
+      ctx.fillText(
+        isFinal
+          ? `${world.level.code} // LABORATORY CONTAINMENT COMPLETE`
+          : `${world.level.code} // CALIBRATION VERIFIED`,
+        cx,
+        cy + 16
+      );
+
+      ctx.restore();
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1681,12 +2581,21 @@
       this.hudDecayDot = document.getElementById("hud-decay-dot");
       this.hudDecayVal = document.getElementById("hud-decay-val");
       this.hudDecayRate = document.getElementById("hud-decay-rate");
+      this.hudTimerChip = document.getElementById("hud-timer-chip");
+      this.hudTimerVal = document.getElementById("hud-timer-val");
       this.hudMotorsList = document.getElementById("hud-motors-list");
       this.hudFrictionVal = document.getElementById("hud-friction-val");
       this.hudObjectiveText = document.getElementById("hud-objective-text");
       this.hudPotPos = document.getElementById("hud-pot-pos");
       this.hudPotVout = document.getElementById("hud-pot-vout");
       this.hudPotAlign = document.getElementById("hud-pot-align");
+      this.hudAttemptsGroup = document.getElementById("hud-attempts-group");
+      this.hudAttemptsPips = document.getElementById("hud-attempts-pips");
+      this.btnLockCalibration = document.getElementById("btn-lock-calibration");
+      this.hudKeysHint = document.getElementById("hud-keys-hint");
+      this.hudGuideBanner = document.getElementById("hud-guide-banner");
+      this.hudGuideStep = document.getElementById("hud-guide-step");
+      this.hudGuideText = document.getElementById("hud-guide-text");
       this.hudNotifications = document.getElementById("hud-notifications");
 
       // Menu DOM references
@@ -1694,6 +2603,8 @@
       this.levelGrid = document.getElementById("level-grid");
       this.selectedLevelSummary = document.getElementById("selected-level-summary");
       this.victorySummary = document.getElementById("victory-summary");
+      this.victoryKicker = this.screens.victory.querySelector(".panel-kicker");
+      this.victoryTitle = this.screens.victory.querySelector(".modal-title");
       this.btnNextLevel = document.getElementById("btn-next-level");
       this.gameoverSummary = document.getElementById("gameover-summary");
 
@@ -1756,6 +2667,26 @@
         this._motorPills.push(pill);
       }
 
+      // Timer & calibration attempts visibility
+      const hasTimer = Boolean(world.level.timeLimit && world.level.timeLimit > 0);
+      this.hudTimerChip.classList.toggle("is-hidden", !hasTimer);
+
+      const hasAttempts = Boolean(world.level.maxAttempts && world.level.maxAttempts > 0);
+      this.hudAttemptsGroup.classList.toggle("is-hidden", !hasAttempts);
+      this.hudAttemptsPips.innerHTML = "";
+      this._attemptPips = [];
+      if (hasAttempts) {
+        for (let i = 0; i < world.level.maxAttempts; i++) {
+          const pip = document.createElement("span");
+          pip.className = "attempt-pip";
+          this.hudAttemptsPips.appendChild(pip);
+          this._attemptPips.push(pip);
+        }
+        this.hudKeysHint.textContent = "WASD • Q/E:Wiper • C:Lock • F:Fric";
+      } else {
+        this.hudKeysHint.textContent = "WASD • Q/E:Wiper • Space:Pulse • F:Fric";
+      }
+
       this.clearNotifications();
       this.updateHUD(world);
     }
@@ -1764,7 +2695,7 @@
       // Voltage readings
       const targetV = world.level.targetVoltage;
       const pctV = Math.min(100, (world.displayVoltage / targetV) * 100);
-      this.hudVoltageVal.textContent = `${world.displayVoltage.toFixed(1)} / ${targetV} V`;
+      this.hudVoltageVal.textContent = `${world.displayVoltage.toFixed(0)}/${targetV}V`;
       this.hudVoltageFill.style.width = `${pctV.toFixed(1)}%`;
 
       // Core integrity
@@ -1795,8 +2726,8 @@
         const pill = this._motorPills[i];
         if (pill) {
           pill.classList.toggle("is-online", m.active);
-          pill.textContent = m.label.replace("-", "");
-          pill.title = `${m.label}: ${m.active ? "ONLINE" : "STANDBY"}`;
+          pill.textContent = `${m.label.replace("-", "")} ${m.suppliedVoltage.toFixed(0)}/${m.requiredVoltage}V`;
+          pill.title = `${m.label}: ${m.suppliedVoltage.toFixed(1)}V / ${m.requiredVoltage}V (${m.active ? "ONLINE" : "UNDER-VOLT"})`;
         }
       }
 
@@ -1817,20 +2748,117 @@
         this.hudPotAlign.textContent = pot.wiperPos < pot.targetPos ? "ADJUST ►" : "ADJUST ◄";
       }
 
-      // Live objective status
+      // Live objective status & challenge timer / attempts
       const vDone = world.voltage >= targetV;
       const mTotal = world.motorStations.length;
       const mDone = onlineCount === mTotal;
-      if (vDone && mDone && pot.aligned) {
-        this.hudObjectiveText.textContent = "CALIBRATION COMPLETE";
+      const cTotal = world.movingComponents.length;
+      const cDocked = world.movingComponents.filter((c) => c.docked).length;
+      const cDone = cTotal === 0 || cDocked === cTotal;
+      const rTotal = world.relays.length;
+      const rDoneCount = world.relays.filter((r) => r.activated).length;
+      const rDone = rTotal === 0 || rDoneCount === rTotal;
+      const readyToLock = rDone && cDone && vDone && mDone && pot.aligned;
+
+      if (world.level.timeLimit > 0) {
+        const secs = Math.max(0, Math.ceil(world.timeRemaining));
+        const mins = Math.floor(secs / 60);
+        const rem = secs % 60;
+        this.hudTimerVal.textContent = `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+        this.hudTimerChip.classList.toggle("is-warning", secs <= 20 && secs > 10);
+        this.hudTimerChip.classList.toggle("is-critical", secs <= 10);
+        this.hudTimerVal.className = `hud-val ${secs <= 10 ? "hud-val-crimson" : secs <= 20 ? "hud-val-amber" : "hud-val-cyan"}`;
+      }
+
+      if (world.level.maxAttempts > 0) {
+        for (let i = 0; i < this._attemptPips.length; i++) {
+          this._attemptPips[i].classList.toggle("is-used", i >= world.attemptsRemaining);
+        }
+        this.btnLockCalibration.classList.toggle("is-ready", readyToLock);
+      }
+
+      const hasCalPoints = world.calibrationPoints && world.calibrationPoints.length > 0;
+      const calLabel = hasCalPoints
+        ? `CAL ${world.calibrationIndex + 1}/${world.calibrationPoints.length}`
+        : "";
+
+      if (readyToLock) {
+        this.hudObjectiveText.textContent = hasCalPoints
+          ? `${calLabel} READY — PRESS [C]`
+          : world.level.maxAttempts > 0
+            ? "READY — PRESS [C] TO LOCK"
+            : "CALIBRATION COMPLETE";
+      } else if (world.level.sequentialMode && !rDone) {
+        this.hudObjectiveText.textContent = `SEQ 1: Engage RLY-${world.nextRelayOrder} (${rDoneCount}/${rTotal})`;
+      } else if (!cDone) {
+        this.hudObjectiveText.textContent = `Dock Bus Couplers [F] (${cDocked}/${cTotal}) • ${Math.floor(world.voltage)}/${targetV}V`;
       } else if (vDone && mDone) {
-        this.hudObjectiveText.textContent = "Align Potentiometer Wiper";
+        this.hudObjectiveText.textContent = hasCalPoints
+          ? `${calLabel}: Align Wiper`
+          : "Align Potentiometer Wiper";
       } else if (vDone) {
-        this.hudObjectiveText.textContent = `Voltage Met — Motors (${onlineCount}/${mTotal})`;
+        this.hudObjectiveText.textContent = hasCalPoints
+          ? `${calLabel} — Motors (${onlineCount}/${mTotal})`
+          : `Voltage Met — Motors (${onlineCount}/${mTotal})`;
       } else if (mDone) {
         this.hudObjectiveText.textContent = `Motors Online — ${Math.floor(world.voltage)}/${targetV}V`;
       } else {
-        this.hudObjectiveText.textContent = `${Math.floor(world.voltage)}/${targetV}V • Motors ${onlineCount}/${mTotal}`;
+        this.hudObjectiveText.textContent = hasCalPoints
+          ? `${calLabel} • ${Math.floor(world.voltage)}/${targetV}V`
+          : `${Math.floor(world.voltage)}/${targetV}V • Motors ${onlineCount}/${mTotal}`;
+      }
+
+      // Guided tutorial banner (Level 1) or Sequential Stage banner (Phase 11 Chambers 5–6)
+      if (world.level.isTutorial) {
+        this.hudGuideBanner.classList.remove("is-hidden");
+        this.hudGuideBanner.classList.toggle("is-complete", world.tutorialStep === 3);
+        if (world.tutorialStep === 1) {
+          this.hudGuideStep.textContent = "GUIDE 1/3";
+          this.hudGuideText.textContent =
+            "Drag the potentiometer wiper below or press [E] / [Q] to adjust voltage division.";
+        } else if (world.tutorialStep === 2) {
+          const m1 = world.motorStations[0];
+          const m2 = world.motorStations[1];
+          this.hudGuideStep.textContent = "GUIDE 2/3";
+          this.hudGuideText.textContent =
+            `Align wiper into 50%–60% so M-01 (${m1.suppliedVoltage.toFixed(0)}/40V) & M-02 (${m2.suppliedVoltage.toFixed(0)}/50V) both power ON.`;
+        } else {
+          this.hudGuideStep.textContent = "GUIDE 3/3";
+          this.hudGuideText.textContent =
+            "Balanced voltage division achieved! Both motors energized — Circuit Complete!";
+        }
+      } else if (world.level.sequentialMode) {
+        const totalStages = hasCalPoints ? 4 : 3;
+        this.hudGuideBanner.classList.remove("is-hidden");
+        this.hudGuideBanner.classList.toggle("is-complete", readyToLock || world.circuitCompleted);
+        if (world.circuitCompleted && hasCalPoints) {
+          this.hudGuideStep.textContent = "SEQ 4/4";
+          this.hudGuideText.textContent =
+            "All 3 Potentiometer Calibration Points Locked — Isotope Core Synchronized!";
+        } else if (world.sequenceStage === 1) {
+          this.hudGuideStep.textContent = `SEQ 1/${totalStages}`;
+          this.hudGuideText.textContent =
+            `Engage Relay RLY-${world.nextRelayOrder} in order (${rDoneCount}/${rTotal}) while dodging plasma gates.`;
+        } else if (world.sequenceStage === 2) {
+          this.hudGuideStep.textContent = `SEQ 2/${totalStages}`;
+          this.hudGuideText.textContent =
+            `Relays Online! Use [F] HIGH/ZERO-FRICTION to dock BUS-A & BUS-B (${cDocked}/${cTotal}).`;
+        } else {
+          if (hasCalPoints) {
+            const activeCal = world.calibrationPoints[world.calibrationIndex];
+            const calStage = world.calibrationIndex >= world.calibrationPoints.length - 1 ? 4 : 3;
+            this.hudGuideStep.textContent = `SEQ ${calStage}/4 • ${calLabel}`;
+            this.hudGuideText.textContent =
+              `${activeCal.label}: Reach ${targetV}V, set wiper to ${Math.round(activeCal.pos * 100)}% to balance M-01/M-02, then press [C] to LOCK!`;
+          } else {
+            this.hudGuideStep.textContent = "SEQ 3/3";
+            this.hudGuideText.textContent = world.level.maxAttempts > 0
+              ? `Charge ${targetV}V, align wiper & power M-01/M-02, then press [C] to LOCK!`
+              : `Charge ${targetV}V, align wiper & power both Twin Motors simultaneously!`;
+          }
+        }
+      } else {
+        this.hudGuideBanner.classList.add("is-hidden");
       }
     }
 
@@ -1915,6 +2943,13 @@
         }
       });
 
+      click("btn-lock-calibration", () => {
+        if (this.game.states.currentName === GAME_STATES.PLAYING) {
+          this.game.attemptCalibrationLock();
+          this.game.canvas.focus({ preventScroll: true });
+        }
+      });
+
       // Pause overlay buttons
       click("btn-resume", () => this.game.states.transition(GAME_STATES.PLAYING));
       click("btn-restart-pause", () => this.game.launchSelectedLevel());
@@ -1987,27 +3022,65 @@
     }
 
     setVictorySummary(world) {
-      this.victorySummary.textContent =
-        `${world.level.code} (${world.level.name}) — ${world.voltage.toFixed(1)} V • Integrity ${Math.round(world.player.integrity)}%`;
+      const mSummary = world.motorStations
+        .map((m) => `${m.label}: ${m.suppliedVoltage.toFixed(0)}/${m.requiredVoltage}V`)
+        .join(" • ");
+      if (this.victoryKicker && this.victoryTitle) {
+        if (world.level.isFinal) {
+          this.victoryKicker.textContent = "ALL 6 CHAMBERS SYNCHRONIZED";
+          this.victoryTitle.textContent = "ISOTOPE CORE STABILIZED";
+        } else {
+          this.victoryKicker.textContent = "TWIN MOTOR CIRCUIT ENERGIZED";
+          this.victoryTitle.textContent = "CIRCUIT COMPLETE";
+        }
+      }
+      if (world.level.isFinal) {
+        const calDone = world.calibrationPoints ? world.calibrationPoints.length : 0;
+        this.victorySummary.textContent =
+          `CHAMBER 06 (Isotope Core) — ${calDone}/${calDone} Calibrations • ${mSummary} • Integrity ${Math.round(world.player.integrity)}%`;
+      } else {
+        this.victorySummary.textContent =
+          `${world.level.code} (${world.level.name}) — ${mSummary} • Integrity ${Math.round(world.player.integrity)}%`;
+      }
       const hasNext = world.level.id + 1 < LEVELS.length;
       this.btnNextLevel.style.display = hasNext ? "" : "none";
     }
 
     setGameOverScore(world) {
+      const reason = world.failureReason || "Core Destabilized";
       this.gameoverSummary.textContent =
-        `${world.level.code} (${world.level.name}) — Peak Voltage: ${world.voltage.toFixed(1)} V`;
+        `${world.level.code} (${world.level.name}) — ${reason} • Peak Voltage: ${world.voltage.toFixed(1)} V`;
     }
   }
 
   // --------------------------------------------------------------------------
   // 9. GAME WORLD & STATE MANAGEMENT
   // --------------------------------------------------------------------------
-  function buildElectricalConnections(bounds, platforms, motorStations) {
+  function buildElectricalConnections(bounds, platforms, motorStations, potBench) {
     const cx = CONFIG.LOGICAL_WIDTH / 2;
     const cy = CONFIG.LOGICAL_HEIGHT / 2;
     const connections = [];
 
+    // Connect Potentiometer divider outputs directly to both independent motors,
+    // and route each motor into the central Cyclotron containment ring.
     motorStations.forEach((m, idx) => {
+      const potTermX = idx === 0 ? potBench.x + 18 : potBench.x + potBench.w - 18;
+      const potTermY = potBench.y + potBench.h / 2;
+      const elbowX = idx === 0 ? Math.min(m.x, potTermX - 36) : Math.max(m.x, potTermX + 36);
+
+      connections.push({
+        motor: m,
+        points: [
+          { x: potTermX, y: potTermY },
+          { x: elbowX, y: potTermY },
+          { x: elbowX, y: m.y },
+          { x: m.x, y: m.y },
+        ],
+        color: idx === 0 ? CONFIG.COLORS.CONDUIT_PULSE : CONFIG.COLORS.CONDUIT_ALT,
+        pulseOffset: (idx * 0.33) % 1,
+        speed: 0.42 + idx * 0.06,
+      });
+
       const midX = m.x < cx ? cx - 295 : cx + 295;
       const ringAngle = Math.atan2(m.y - cy, m.x - cx);
       const ringX = cx + Math.cos(ringAngle) * 304;
@@ -2046,25 +3119,109 @@
   }
 
   function createWorld(levelConfig) {
-    const pad = CONFIG.ARENA_PADDING;
+    const padX =
+      typeof levelConfig.arenaPaddingX === "number"
+        ? levelConfig.arenaPaddingX
+        : CONFIG.ARENA_PADDING;
+    const padY =
+      typeof levelConfig.arenaPaddingY === "number"
+        ? levelConfig.arenaPaddingY
+        : CONFIG.ARENA_PADDING;
     const bounds = {
-      x: pad,
-      y: pad,
-      w: CONFIG.LOGICAL_WIDTH - pad * 2,
-      h: CONFIG.LOGICAL_HEIGHT - pad * 2,
+      x: padX,
+      y: padY,
+      w: CONFIG.LOGICAL_WIDTH - padX * 2,
+      h: CONFIG.LOGICAL_HEIGHT - padY * 2,
     };
 
     const walls = levelConfig.walls.map((w) => ({ ...w }));
     const platforms = levelConfig.platforms.map((p) => ({ ...p }));
-    const motorStations = levelConfig.motorStations.map((m) => ({
-      ...m,
-      angle: Math.random() * Math.PI * 2,
-      sparkTimer: 0.2 + Math.random() * 0.4,
-      active: false,
-      activationProgress: 0,
+    const potCfg = CONFIG.POTENTIOMETER;
+    const isTut = Boolean(levelConfig.isTutorial);
+    const startWiper = isTut ? 0.25 : 0.5;
+    const calibrationPoints = (levelConfig.calibrationPoints || []).map((cp, idx) => ({
+      ...cp,
+      index: idx,
+      completed: false,
     }));
-    const connections = buildElectricalConnections(bounds, platforms, motorStations);
-    const defaultFriction = FRICTION_MODES[0];
+    const startTarget = calibrationPoints.length > 0
+      ? calibrationPoints[0].pos
+      : (isTut ? 0.55 : 0.65);
+    const potentiometer = {
+      bench: { ...potCfg.BENCH },
+      trackX: potCfg.TRACK_X,
+      trackW: potCfg.TRACK_W,
+      trackY: potCfg.TRACK_Y,
+      rTotal: potCfg.R_TOTAL,
+      tolerance: levelConfig.wiperTolerance || (isTut ? 0.05 : potCfg.TOLERANCE),
+      initialWiperPos: startWiper,
+      wiperPos: startWiper,
+      targetPos: startTarget,
+      calibrationPoints,
+      calibrationIndex: 0,
+      halfLifeClock: levelConfig.halfLife > 0 ? levelConfig.halfLife * 0.62 : 0,
+      r1: potCfg.R_TOTAL * startWiper,
+      r2: potCfg.R_TOTAL * (1 - startWiper),
+      vIn: levelConfig.startVoltage,
+      vOut: levelConfig.startVoltage * startWiper,
+      vTarget: levelConfig.startVoltage * startTarget,
+      aligned: false,
+      isDragging: false,
+      isHovered: false,
+      sparkTimer: 0,
+    };
+
+    const motorStations = levelConfig.motorStations.map((m, idx) => {
+      const initialV = idx === 0
+        ? levelConfig.startVoltage * (1 - startWiper)
+        : levelConfig.startVoltage * startWiper;
+      return {
+        ...m,
+        angle: Math.random() * Math.PI * 2,
+        spinSpeed: m.rpm * 0.35,
+        sparkTimer: 0.2 + Math.random() * 0.4,
+        suppliedVoltage: initialV,
+        active: initialV >= m.requiredVoltage,
+        activationAnim: initialV >= m.requiredVoltage ? 1 : 0,
+        surgeTimer: 0,
+      };
+    });
+
+    const connections = buildElectricalConnections(
+      bounds,
+      platforms,
+      motorStations,
+      potentiometer.bench
+    );
+    const startFrictionIdx = typeof levelConfig.startFrictionIndex === "number"
+      ? levelConfig.startFrictionIndex
+      : 0;
+    const defaultFriction = FRICTION_MODES[startFrictionIdx] || FRICTION_MODES[0];
+    const movingComponents = (levelConfig.movingComponents || []).map((c) => ({
+      ...c,
+      inDockZone: false,
+      docked: false,
+    }));
+    const relays = (levelConfig.relays || []).map((r) => ({
+      ...r,
+      activated: false,
+    }));
+    const gates = (levelConfig.gates || []).map((g) => ({
+      ...g,
+      active: false,
+      warning: false,
+    }));
+    const containmentRings = (levelConfig.containmentRings || []).map((r) => ({ ...r }));
+    const isotopeCore = levelConfig.isotopeCore
+      ? {
+          ...levelConfig.isotopeCore,
+          spin: 0,
+          sparkTimer: 0.1,
+          lockedCount: 0,
+          totalLocks: calibrationPoints.length || 1,
+          stabilized: false,
+        }
+      : null;
 
     const world = {
       level: levelConfig,
@@ -2072,12 +3229,35 @@
       walls,
       platforms,
       motorStations,
+      movingComponents,
+      relays,
+      gates,
+      containmentRings,
+      isotopeCore,
+      calibrationPoints,
+      calibrationIndex: 0,
+      nextRelayOrder: 1,
+      sequenceStage: levelConfig.sequentialMode ? 1 : 3,
+      relayWarnCooldown: 0,
+      decayTrails: [],
+      potentiometer,
       connections,
       elapsed: 0,
       score: 0,
-      voltage: 0,
-      displayVoltage: 0,
-      frictionIndex: 0,
+      voltage: levelConfig.startVoltage,
+      displayVoltage: levelConfig.startVoltage,
+      frictionIndex: startFrictionIdx,
+      tutorialStep: isTut ? 1 : 0,
+      timeRemaining: levelConfig.timeLimit || 0,
+      lastTickSecond: Math.ceil(levelConfig.timeLimit || 0),
+      attemptsRemaining: levelConfig.maxAttempts || 0,
+      misalignTimer: 0,
+      failureReason: "",
+      flashTimer: 0,
+      flashColor: "",
+      circuitCompleteDuration: 1.5,
+      circuitCompleteTimer: 0,
+      circuitCompleted: false,
       decayState: {
         level: "NOMINAL",
         rate: levelConfig.hazards.length * 4.2,
@@ -2085,8 +3265,8 @@
       },
       particles: [],
       player: {
-        x: CONFIG.LOGICAL_WIDTH / 2,
-        y: CONFIG.LOGICAL_HEIGHT / 2,
+        x: levelConfig.playerSpawn ? levelConfig.playerSpawn.x : CONFIG.LOGICAL_WIDTH / 2,
+        y: levelConfig.playerSpawn ? levelConfig.playerSpawn.y : CONFIG.LOGICAL_HEIGHT / 2,
         vx: 0,
         vy: 0,
         ax: 0,
@@ -2096,6 +3276,7 @@
         integrity: CONFIG.PLAYER.MAX_INTEGRITY,
         dashCooldown: 0,
         invulnTimer: 0,
+        radiationSlowTimer: 0,
       },
       energyNodes: [],
       hazards: [],
@@ -2109,6 +3290,8 @@
       const h = spawnNode(world, 15);
       h.vx = hv.vx;
       h.vy = hv.vy;
+      h.baseSpeed = Math.hypot(hv.vx, hv.vy);
+      h.trailTimer = 0.12 + Math.random() * 0.2;
       world.hazards.push(h);
     }
 
@@ -2125,9 +3308,41 @@
 
     if (world.walls.some(overlapsRect)) return false;
     if (world.platforms.some(overlapsRect)) return false;
+    if (world.potentiometer && overlapsRect(world.potentiometer.bench)) return false;
     if (
       world.motorStations.some(
         (m) => Math.hypot(x - m.x, y - m.y) < radius + m.radius + margin
+      )
+    ) {
+      return false;
+    }
+    if (
+      world.movingComponents &&
+      world.movingComponents.some(
+        (c) => Math.hypot(x - c.x, y - c.y) < radius + c.radius + 16
+      )
+    ) {
+      return false;
+    }
+    if (
+      world.relays &&
+      world.relays.some((r) => Math.hypot(x - r.x, y - r.y) < radius + r.radius + 12)
+    ) {
+      return false;
+    }
+    if (
+      world.isotopeCore &&
+      Math.hypot(x - world.isotopeCore.x, y - world.isotopeCore.y) <
+        radius + world.isotopeCore.radius + 14
+    ) {
+      return false;
+    }
+    if (
+      world.containmentRings &&
+      world.containmentRings.some(
+        (ring) =>
+          Math.abs(Math.hypot(x - ring.cx, y - ring.cy) - ring.radius) <
+          ring.thickness * 0.5 + radius + 12
       )
     ) {
       return false;
@@ -2245,8 +3460,15 @@
       this.game.canvas.focus({ preventScroll: true });
     }
 
+    exit() {
+      this.game.canvas.style.cursor = "crosshair";
+      if (this.game.world && this.game.world.potentiometer) {
+        this.game.world.potentiometer.isDragging = false;
+      }
+    }
+
     update(dt) {
-      const { input, physics, collision, states, world, backdrop, settings, audio, ui } = this.game;
+      const { input, physics, collision, states, world, backdrop, settings, audio, ui, canvas } = this.game;
 
       if (input.justPressed("KeyP") || input.justPressed("Escape")) {
         audio.playClick();
@@ -2259,20 +3481,103 @@
       }
 
       world.elapsed += dt;
+      world.flashTimer = Math.max(0, world.flashTimer - dt);
       physics.updateCyclotronBackdrop(backdrop, dt);
       physics.updateLaboratorySystems(world, dt, settings.data.fxQuality);
 
+      if (world.circuitCompleted) {
+        physics.updateParticles(world.particles, dt);
+        physics.updateContainmentRings(world, dt, FRICTION_MODES[world.frictionIndex]);
+        if (world.level.isFinal && Math.random() < (settings.data.fxQuality === "high" ? 0.6 : 0.25)) {
+          const core = world.isotopeCore || { x: CONFIG.LOGICAL_WIDTH / 2, y: CONFIG.LOGICAL_HEIGHT / 2 };
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 90 + Math.random() * 190;
+          world.particles.push({
+            x: core.x + Math.cos(ang) * 18,
+            y: core.y + Math.sin(ang) * 18,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2.8 + Math.random() * 1.8,
+            color: Math.random() < 0.5 ? CONFIG.COLORS.ENERGY : CONFIG.COLORS.PLAYER,
+            life: 0.7,
+            maxLife: 0.7,
+          });
+        }
+        world.circuitCompleteTimer -= dt;
+        if (world.circuitCompleteTimer <= 0) {
+          states.transition(GAME_STATES.VICTORY);
+        }
+        return;
+      }
+
+      if (input.justPressed("KeyC") && world.level.maxAttempts > 0) {
+        this.game.attemptCalibrationLock();
+      }
+
+      // Limited-time challenge countdown
+      if (world.level.timeLimit > 0) {
+        world.timeRemaining = Math.max(0, world.timeRemaining - dt);
+        const curSec = Math.ceil(world.timeRemaining);
+        if (curSec < world.lastTickSecond) {
+          world.lastTickSecond = curSec;
+          if (curSec > 0 && curSec <= 10) {
+            audio.playTimerTick();
+          }
+        }
+        if (world.timeRemaining <= 0) {
+          world.failureReason = "Time Limit Expired";
+          audio.playLockFail();
+          ui.pushNotification("TIME EXPIRED — CALIBRATION FAILED", "failure");
+          states.transition(GAME_STATES.GAME_OVER);
+          return;
+        }
+      }
+
       const player = world.player;
+      const pot = world.potentiometer;
       const friction = FRICTION_MODES[world.frictionIndex];
-      player.drag = friction.drag;
+      player.radiationSlowTimer = Math.max(0, player.radiationSlowTimer - dt);
+      player.drag = friction.drag + (player.radiationSlowTimer > 0 ? 6.0 : 0);
       player.dashCooldown = Math.max(0, player.dashCooldown - dt);
       player.invulnTimer = Math.max(0, player.invulnTimer - dt);
 
+      // 1) Half-Life Potentiometer Wiper Control (Mouse Drag + Keyboard Q/E or [/])
+      const inPotArea =
+        input.pointer.x >= pot.trackX - 24 &&
+        input.pointer.x <= pot.trackX + pot.trackW + 24 &&
+        input.pointer.y >= pot.bench.y - 8 &&
+        input.pointer.y <= pot.bench.y + pot.bench.h + 8;
+      pot.isHovered = inPotArea;
+
+      if (input.pointer.justPressed && inPotArea) {
+        pot.isDragging = true;
+      }
+      if (!input.pointer.isDown) {
+        pot.isDragging = false;
+      }
+      if (pot.isDragging) {
+        pot.wiperPos = Math.max(0, Math.min(1, (input.pointer.x - pot.trackX) / pot.trackW));
+      }
+
+      let wiperDelta = 0;
+      if (input.isDown("KeyQ") || input.isDown("BracketLeft")) wiperDelta -= 1;
+      if (input.isDown("KeyE") || input.isDown("BracketRight")) wiperDelta += 1;
+      if (wiperDelta !== 0) {
+        const fineMod = input.isDown("ShiftLeft") || input.isDown("ShiftRight") ? 0.36 : 1;
+        pot.wiperPos = Math.max(
+          0,
+          Math.min(1, pot.wiperPos + wiperDelta * CONFIG.POTENTIOMETER.WIPER_SPEED * fineMod * dt)
+        );
+      }
+
+      canvas.style.cursor = pot.isDragging ? "grabbing" : pot.isHovered ? "ew-resize" : "crosshair";
+
+      // 2) Player Core Movement (keyboard or pointer steering when not dragging wiper)
       const move = input.getMoveVector();
       let dirX = move.x;
       let dirY = move.y;
 
-      if (dirX === 0 && dirY === 0 && input.pointer.isDown) {
+      if (dirX === 0 && dirY === 0 && input.pointer.isDown && !pot.isDragging) {
         const dx = input.pointer.x - player.x;
         const dy = input.pointer.y - player.y;
         const dist = Math.hypot(dx, dy);
@@ -2285,9 +3590,7 @@
       player.ax = dirX * friction.accel;
       player.ay = dirY * friction.accel;
 
-      let pulsedThisFrame = false;
       if (input.justPressed("Space") && player.dashCooldown <= 0) {
-        pulsedThisFrame = true;
         const dashX = dirX !== 0 || dirY !== 0 ? dirX : 0;
         const dashY = dirX !== 0 || dirY !== 0 ? dirY : -1;
         player.vx += dashX * CONFIG.PLAYER.DASH_IMPULSE;
@@ -2297,41 +3600,122 @@
         spawnBurst(world.particles, player.x, player.y, CONFIG.COLORS.PLAYER, 10, settings.data.fxQuality);
       }
 
-      physics.integrateBody(player, dt, friction.maxSpeed);
+      const maxPlayerSpeed = player.radiationSlowTimer > 0 ? friction.maxSpeed * 0.55 : friction.maxSpeed;
+      physics.integrateBody(player, dt, maxPlayerSpeed);
       for (const h of world.hazards) {
+        // Room friction affects moving hazards smoothly toward target speed scale
+        const curSpd = Math.hypot(h.vx, h.vy);
+        const targetSpd = (h.baseSpeed || 180) * friction.hazardSpeedScale;
+        if (curSpd > 0.01) {
+          const nextSpd = curSpd + (targetSpd - curSpd) * Math.min(1, dt * 4.5);
+          const ratio = nextSpd / curSpd;
+          h.vx *= ratio;
+          h.vy *= ratio;
+        }
         physics.integrateBody(h, dt);
+
+        // Radioactive particle trails (Level 4+ Decay Corridor & Level 6 fast trails)
+        if (world.level.hasDecayTrails) {
+          h.trailTimer -= dt;
+          if (h.trailTimer <= 0) {
+            h.trailTimer = world.level.trailInterval || 0.22;
+            const maxLife = world.level.trailLifetime || 3.4;
+            const trail = {
+              x: h.x,
+              y: h.y,
+              radius: 13,
+              age: 0,
+              activeDelay: world.level.movingTrails ? 0.2 : 0.28,
+              life: maxLife,
+              maxLife,
+            };
+            if (world.level.movingTrails) {
+              trail.vx = h.vx * 0.22 + (Math.random() - 0.5) * 40;
+              trail.vy = h.vy * 0.22 + (Math.random() - 0.5) * 40;
+            }
+            world.decayTrails.push(trail);
+          }
+        }
       }
+
+      // Update moving electrical components under room friction & check docking
+      const prevDocked = world.movingComponents.map((c) => c.docked);
+      physics.updateMovingComponents(world, dt, friction);
+      for (let i = 0; i < world.movingComponents.length; i++) {
+        const comp = world.movingComponents[i];
+        if (comp.docked && !prevDocked[i]) {
+          audio.playClick();
+          spawnBurst(world.particles, comp.x, comp.y, CONFIG.COLORS.ENERGY, 12, settings.data.fxQuality);
+          ui.pushNotification(`${comp.label} LOCKED IN DOCK`, "success");
+        } else if (!comp.docked && prevDocked[i]) {
+          ui.pushNotification(`${comp.label} SLIPPED FROM DOCK`, "failure");
+        }
+
+        // Player core physically pushes/collides with sliding bus couplers
+        const hitComp = collision.resolveCircleVsStaticCircle(player, comp, 0.55);
+        if (hitComp) {
+          comp.vx += (comp.x - player.x) * 3.2;
+        }
+      }
+
+      physics.updateDecayTrails(world.decayTrails, dt);
+      physics.updateEnvironmentalGates(world);
+      physics.updateContainmentRings(world, dt, friction);
       physics.updateParticles(world.particles, dt);
 
-      // Static environment collisions
+      // Static environment collisions (walls, platforms, motors, bench, active gates)
       const playerImpacts = collision.resolveStaticEnvironment(player, world, 0.55);
       for (const imp of playerImpacts) {
-        if (imp.speed > 180) {
+        if (imp.isGate && player.invulnTimer <= 0) {
+          player.integrity = Math.max(0, player.integrity - 10);
+          player.invulnTimer = 0.5;
+          audio.playImpact();
+          spawnBurst(world.particles, imp.x, imp.y, CONFIG.COLORS.HAZARD, 12, settings.data.fxQuality);
+          ui.pushNotification("PLASMA GATE SHOCK — -10% INTEGRITY", "failure");
+          if (player.integrity <= 0) {
+            world.failureReason = "Plasma Gate Discharge";
+            states.transition(GAME_STATES.GAME_OVER);
+            return;
+          }
+        } else if (imp.speed > 180) {
           spawnBurst(world.particles, imp.x, imp.y, "#7dd3fc", 5, settings.data.fxQuality);
         }
       }
 
-      // Motor station activation check (proximity charge or instant Space pulse within range)
-      for (const motor of world.motorStations) {
-        if (motor.active) continue;
-        const dist = Math.hypot(player.x - motor.x, player.y - motor.y);
-        const activateDist = motor.radius + player.radius + CONFIG.MOTOR_ACTIVATION_RANGE;
-        if (dist <= activateDist) {
-          const chargeStep = pulsedThisFrame ? 1 : dt / 0.45;
-          motor.activationProgress = Math.min(1, motor.activationProgress + chargeStep);
-          if (motor.activationProgress >= 1) {
-            motor.active = true;
-            world.voltage += CONFIG.VOLTAGE_PER_MOTOR;
+      // Sequential Relay Switches (Stage 1 of Phase 11 puzzles)
+      world.relayWarnCooldown = Math.max(0, world.relayWarnCooldown - dt);
+      for (const relay of world.relays) {
+        if (relay.activated) continue;
+        const dist = Math.hypot(player.x - relay.x, player.y - relay.y);
+        if (dist <= player.radius + relay.radius) {
+          if (relay.order === world.nextRelayOrder) {
+            relay.activated = true;
+            world.nextRelayOrder += 1;
+            world.voltage += 15;
             audio.playMotorOnline();
-            spawnBurst(world.particles, motor.x, motor.y, CONFIG.COLORS.ENERGY, 18, settings.data.fxQuality);
-            ui.pushNotification(`MOTOR ${motor.label} ONLINE (+${CONFIG.VOLTAGE_PER_MOTOR} V)`, "success");
+            spawnBurst(world.particles, relay.x, relay.y, CONFIG.COLORS.ENERGY, 16, settings.data.fxQuality);
+            ui.pushNotification(`${relay.label} ENGAGED (+15V)`, "success");
+            if (world.relays.every((r) => r.activated) && world.sequenceStage === 1) {
+              world.sequenceStage = 2;
+              ui.pushNotification("SEQ 1 COMPLETE — DOCK BUS-A & BUS-B [F]", "info");
+            }
+          } else if (world.relayWarnCooldown <= 0) {
+            world.relayWarnCooldown = 1.6;
+            audio.playLockFail();
+            ui.pushNotification(
+              `SEQUENCE ERROR: ENGAGE RLY-${world.nextRelayOrder} FIRST!`,
+              "failure"
+            );
           }
-        } else {
-          motor.activationProgress = Math.max(0, motor.activationProgress - dt * 0.6);
         }
       }
 
-      // Decay hazard collisions & proximity telemetry
+      if (world.sequenceStage === 2 && world.movingComponents.every((c) => c.docked)) {
+        world.sequenceStage = 3;
+        ui.pushNotification("SEQ 2 COMPLETE — ALIGN WIPER & POWER MOTORS!", "info");
+      }
+
+      // 3) Decay hazard & radioactive trail collisions + proximity telemetry
       let minHazardDist = Infinity;
       for (let i = 0; i < world.hazards.length; i++) {
         const h = world.hazards[i];
@@ -2348,9 +3732,20 @@
           if (player.invulnTimer <= 0) {
             player.integrity = Math.max(0, player.integrity - 25);
             player.invulnTimer = CONFIG.PLAYER.INVULN_DURATION;
+            if (world.level.halfLife > 0) {
+              pot.halfLifeClock += world.level.halfLife * 0.22;
+            }
+            if (world.level.corridorPenalty) {
+              world.voltage = Math.max(0, world.voltage - 8);
+            }
             audio.playImpact();
             spawnBurst(world.particles, player.x, player.y, CONFIG.COLORS.HAZARD, 16, settings.data.fxQuality);
-            ui.pushNotification("DECAY COLLISION — CORE INTEGRITY -25%", "failure");
+            ui.pushNotification(
+              world.level.corridorPenalty
+                ? "HAZARD IMPACT — -25% INTEGRITY, -8V PENALTY"
+                : "DECAY COLLISION — CORE INTEGRITY -25%",
+              "failure"
+            );
 
             if (player.integrity <= 0) {
               ui.pushNotification("CONTAINMENT FAILURE — CORE DESTABILIZED", "failure");
@@ -2361,30 +3756,60 @@
         }
       }
 
-      // Update particle decay indicator telemetry
-      world.decayState.warnCooldown = Math.max(0, world.decayState.warnCooldown - dt);
-      const proximityBoost = minHazardDist < 220 ? ((220 - minHazardDist) / 220) * 18 : 0;
-      world.decayState.rate = world.hazards.length * 4.2 + proximityBoost;
+      // Radioactive particle trail collision detection (Level 4: Decay Corridor)
+      if (world.decayTrails.length > 0 && player.invulnTimer <= 0) {
+        for (const trail of world.decayTrails) {
+          if (trail.age < trail.activeDelay) continue;
+          if (collision.circleVsCircle(player, trail)) {
+            player.integrity = Math.max(0, player.integrity - 12);
+            player.invulnTimer = 0.6;
+            player.radiationSlowTimer = 0.65;
+            world.voltage = Math.max(0, world.voltage - 5);
+            audio.playImpact();
+            spawnBurst(world.particles, player.x, player.y, "#bef264", 12, settings.data.fxQuality);
+            ui.pushNotification("RADIATION TRAIL HIT — -12% INTEGRITY, -5V", "failure");
 
-      const prevDecayLevel = world.decayState.level;
-      if (minHazardDist < 95 || player.integrity <= 25) {
-        world.decayState.level = "CRITICAL";
-        if (prevDecayLevel !== "CRITICAL" && world.decayState.warnCooldown <= 0) {
-          ui.pushNotification("WARNING: CRITICAL PARTICLE DECAY PROXIMITY", "failure");
-          world.decayState.warnCooldown = 4.0;
+            if (player.integrity <= 0) {
+              ui.pushNotification("RADIATION OVERDOSE — CORE DESTABILIZED", "failure");
+              states.transition(GAME_STATES.GAME_OVER);
+              return;
+            }
+            break;
+          }
         }
-      } else if (minHazardDist < 175 || player.integrity <= 50) {
-        world.decayState.level = "ELEVATED";
-      } else {
-        world.decayState.level = "NOMINAL";
       }
 
-      // Energy isotope collection
+      world.decayState.warnCooldown = Math.max(0, world.decayState.warnCooldown - dt);
+      if (world.hazards.length === 0) {
+        world.decayState.rate = 0;
+        world.decayState.level = "NOMINAL";
+      } else {
+        const proximityBoost = minHazardDist < 220 ? ((220 - minHazardDist) / 220) * 18 : 0;
+        world.decayState.rate = world.hazards.length * 4.2 + proximityBoost;
+
+        const prevDecayLevel = world.decayState.level;
+        if (minHazardDist < 95 || player.integrity <= 25) {
+          world.decayState.level = "CRITICAL";
+          if (prevDecayLevel !== "CRITICAL" && world.decayState.warnCooldown <= 0) {
+            ui.pushNotification("WARNING: CRITICAL PARTICLE DECAY PROXIMITY", "failure");
+            world.decayState.warnCooldown = 4.0;
+          }
+        } else if (minHazardDist < 175 || player.integrity <= 50) {
+          world.decayState.level = "ELEVATED";
+        } else {
+          world.decayState.level = "NOMINAL";
+        }
+      }
+
+      // 4) Energy isotope collection (boosts bus voltage & recharges half-life sample)
       for (let i = 0; i < world.energyNodes.length; i++) {
         const node = world.energyNodes[i];
         if (collision.circleVsCircle(player, node)) {
           world.score += 10;
           world.voltage += CONFIG.VOLTAGE_PER_ISOTOPE;
+          if (world.level.halfLife > 0) {
+            pot.halfLifeClock = Math.max(0, pot.halfLifeClock - world.level.halfLife * 0.32);
+          }
           player.integrity = Math.min(CONFIG.PLAYER.MAX_INTEGRITY, player.integrity + 5);
           audio.playPickup();
           spawnBurst(world.particles, node.x, node.y, CONFIG.COLORS.ENERGY, 14, settings.data.fxQuality);
@@ -2393,36 +3818,157 @@
         }
       }
 
-      // Live voltage readout with subtle harmonic ripple from speed & active motors
+      // 5) Half-Life Curve, Multi-Point Calibration & Twin Motor Distribution
+      const m1 = world.motorStations[0];
+      const m2 = world.motorStations[1];
+      if (world.calibrationPoints && world.calibrationPoints.length > 0) {
+        const activeCal = world.calibrationPoints[world.calibrationIndex];
+        pot.targetPos = activeCal.pos;
+        pot.calibrationIndex = world.calibrationIndex;
+        if (m1) m1.requiredVoltage = activeCal.m1Req;
+        if (m2) m2.requiredVoltage = activeCal.m2Req;
+        if (world.level.halfLife > 0) {
+          pot.halfLifeClock += dt * 0.5;
+        }
+      } else if (world.level.isTutorial || world.level.halfLife <= 0) {
+        pot.targetPos = 0.55;
+      } else {
+        pot.halfLifeClock += dt;
+        const decayFraction = Math.pow(0.5, pot.halfLifeClock / world.level.halfLife);
+        pot.targetPos = Math.max(0.32, Math.min(0.84, decayFraction));
+      }
+
+      pot.r1 = pot.wiperPos * pot.rTotal;
+      pot.r2 = (1 - pot.wiperPos) * pot.rTotal;
+
+      const wasAligned = pot.aligned;
+      pot.aligned = Math.abs(pot.wiperPos - pot.targetPos) <= pot.tolerance;
+      const wiperX = pot.trackX + pot.wiperPos * pot.trackW;
+
+      if (pot.aligned && !wasAligned) {
+        audio.playClick();
+        ui.pushNotification("POTENTIOMETER ALIGNED — V_OUT LOCKED", "success");
+        spawnBurst(world.particles, wiperX, pot.trackY, CONFIG.COLORS.ENERGY, 10, settings.data.fxQuality);
+      }
+
+      if (pot.aligned) {
+        world.misalignTimer = 0;
+        if (world.voltage < world.level.targetVoltage) {
+          world.voltage += 2.2 * dt;
+        }
+      } else {
+        // Timing penalty in Decay Corridor if wiper remains misaligned too long
+        if (world.level.corridorPenalty) {
+          world.misalignTimer += dt;
+          if (world.misalignTimer > 5.0) {
+            world.voltage = Math.max(0, world.voltage - 1.6 * dt);
+          }
+        }
+        pot.sparkTimer -= dt;
+        if (pot.sparkTimer <= 0) {
+          pot.sparkTimer = settings.data.fxQuality === "high" ? 0.28 : 0.65;
+          world.particles.push({
+            x: wiperX,
+            y: pot.trackY,
+            vx: (Math.random() - 0.5) * 80,
+            vy: -25 - Math.random() * 45,
+            size: 2.3,
+            color: CONFIG.COLORS.HAZARD,
+            life: 0.2,
+            maxLife: 0.2,
+          });
+        }
+      }
+
+      // Voltage division & Kirchhoff distribution across Twin Motors (M-01 & M-02)
+      pot.vIn = world.voltage;
+      pot.vOut = pot.vIn * (pot.r1 / (pot.r1 + pot.r2));
+      pot.vTarget = pot.vIn * pot.targetPos;
+
+      const getCoupling = (motorIdx) => {
+        const comp = world.movingComponents.find((c) => c.motorIndex === motorIdx);
+        return comp ? (comp.docked ? 1.0 : 0.45) : 1.0;
+      };
+
+      if (m1) m1.suppliedVoltage = pot.vIn * (pot.r2 / pot.rTotal) * getCoupling(0);
+      if (m2) m2.suppliedVoltage = pot.vOut * getCoupling(1);
+
+      for (const motor of world.motorStations) {
+        const wasActive = motor.active;
+        motor.active = motor.suppliedVoltage >= motor.requiredVoltage;
+        if (motor.active && !wasActive) {
+          motor.surgeTimer = 1.0;
+          audio.playMotorOnline();
+          spawnBurst(world.particles, motor.x, motor.y, CONFIG.COLORS.ENERGY, 18, settings.data.fxQuality);
+          ui.pushNotification(
+            `${motor.label} ACTIVATED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
+            "success"
+          );
+        } else if (!motor.active && wasActive) {
+          ui.pushNotification(
+            `${motor.label} UNDER-VOLTED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
+            "failure"
+          );
+        }
+      }
+
+      // Live voltage readout with harmonic ripple
       const activeMotors = world.motorStations.filter((m) => m.active).length;
       const speedNorm = Math.hypot(player.vx, player.vy) / friction.maxSpeed;
-      const ripple = Math.sin(world.elapsed * 7) * (0.4 + activeMotors * 0.35 + speedNorm * 0.8);
+      const ripple = Math.sin(world.elapsed * 7) * (0.35 + activeMotors * 0.3 + speedNorm * 0.65);
       world.displayVoltage = Math.max(0, world.voltage + ripple);
+
+      // Update Level 1 guided tutorial progression
+      const allMotorsOnline = activeMotors === world.motorStations.length;
+      if (world.level.isTutorial) {
+        if (world.tutorialStep === 1 && Math.abs(pot.wiperPos - pot.initialWiperPos) >= 0.06) {
+          world.tutorialStep = 2;
+        }
+        if (allMotorsOnline && pot.aligned) {
+          world.tutorialStep = 3;
+        }
+      }
 
       ui.updateHUD(world);
 
-      // Check chamber completion objective
-      const allMotorsOnline = activeMotors === world.motorStations.length;
-      if (world.voltage >= world.level.targetVoltage && allMotorsOnline) {
-        audio.playSuccess();
-        ui.pushNotification(`${world.level.code} STABILIZED — CALIBRATION SUCCESS`, "success");
-        states.transition(GAME_STATES.VICTORY);
+      // 6) Circuit Completion State (auto-lock for standard chambers; explicit [C] lock for attempt-based levels)
+      const allRelaysDone = world.relays.every((r) => r.activated);
+      const allComponentsDocked = world.movingComponents.every((c) => c.docked);
+      if (!world.level.maxAttempts) {
+        if (
+          allRelaysDone &&
+          allMotorsOnline &&
+          allComponentsDocked &&
+          pot.aligned &&
+          world.voltage >= world.level.targetVoltage
+        ) {
+          this.game.triggerCircuitCompletion();
+        }
       }
     }
 
     render(renderer) {
       const w = this.game.world;
       renderer.drawLaboratoryLighting(w, w.elapsed, 0.9);
+      renderer.drawFrictionAtmosphere(w, w.elapsed);
       renderer.drawElectricalConnections(w.connections);
       renderer.drawCyclotronRings(this.game.backdrop, w.elapsed, 0.72);
       renderer.drawChamberPerimeter(w.bounds);
       renderer.drawPlatforms(w.platforms);
       renderer.drawWalls(w.walls);
+      renderer.drawGates(w.gates, w.elapsed);
+      renderer.drawPhysicalContainmentRings(w.containmentRings, w.elapsed);
+      renderer.drawIsotopeCore(w.isotopeCore, w, w.elapsed);
+      renderer.drawDecayTrails(w.decayTrails, w.elapsed);
+      renderer.drawRelays(w.relays, w.nextRelayOrder, w.elapsed);
+      renderer.drawMovingComponents(w.movingComponents, w.elapsed);
       renderer.drawMotorStations(w.motorStations);
+      renderer.drawPotentiometer(w.potentiometer, w.elapsed, w.level.isTutorial && w.tutorialStep === 1);
       renderer.drawEnergyNodes(w.energyNodes, w.elapsed);
       renderer.drawHazards(w.hazards, w.elapsed);
       renderer.drawParticles(w.particles);
       renderer.drawPlayer(w.player, w.elapsed);
+      renderer.drawEffectsOverlay(w);
     }
   }
 
@@ -2573,16 +4119,168 @@
       this.ui.updateHUD(this.world);
     }
 
+    triggerCircuitCompletion() {
+      const w = this.world;
+      if (w.circuitCompleted) return;
+      const isFinal = Boolean(w.level.isFinal);
+      w.circuitCompleted = true;
+      w.circuitCompleteDuration = isFinal ? 3.2 : 1.5;
+      w.circuitCompleteTimer = w.circuitCompleteDuration;
+      w.flashColor = isFinal ? "rgba(56, 189, 248, 0.34)" : "rgba(52, 211, 153, 0.24)";
+      w.flashTimer = isFinal ? 0.85 : 0.45;
+      if (w.isotopeCore) {
+        w.isotopeCore.stabilized = true;
+        w.isotopeCore.lockedCount = w.isotopeCore.totalLocks;
+      }
+      this.audio.playSuccess();
+      this.ui.pushNotification(
+        isFinal
+          ? "ISOTOPE CORE STABILIZED — FINAL CONTAINMENT COMPLETE!"
+          : "CIRCUIT COMPLETE — TWIN MOTORS SYNCHRONIZED!",
+        "success"
+      );
+      for (const motor of w.motorStations) {
+        motor.surgeTimer = 1.0;
+        spawnBurst(
+          w.particles,
+          motor.x,
+          motor.y,
+          CONFIG.COLORS.ENERGY,
+          isFinal ? 36 : 24,
+          this.settings.data.fxQuality
+        );
+      }
+      spawnBurst(
+        w.particles,
+        CONFIG.LOGICAL_WIDTH / 2,
+        CONFIG.LOGICAL_HEIGHT / 2,
+        CONFIG.COLORS.PLAYER,
+        isFinal ? 48 : 28,
+        this.settings.data.fxQuality
+      );
+    }
+
+    attemptCalibrationLock() {
+      const w = this.world;
+      if (!w.level.maxAttempts || w.circuitCompleted) return;
+
+      const pot = w.potentiometer;
+      const allRelaysDone = w.relays.every((r) => r.activated);
+      const allDocked = w.movingComponents.every((c) => c.docked);
+      const allMotorsOnline = w.motorStations.every((m) => m.active);
+      const voltageMet = w.voltage >= w.level.targetVoltage;
+
+      if (allRelaysDone && allDocked && allMotorsOnline && pot.aligned && voltageMet) {
+        if (w.calibrationPoints && w.calibrationPoints.length > 0) {
+          const curCal = w.calibrationPoints[w.calibrationIndex];
+          if (curCal) curCal.completed = true;
+
+          if (w.calibrationIndex < w.calibrationPoints.length - 1) {
+            w.calibrationIndex += 1;
+            const nextCal = w.calibrationPoints[w.calibrationIndex];
+            pot.calibrationIndex = w.calibrationIndex;
+            pot.targetPos = nextCal.pos;
+            pot.aligned = Math.abs(pot.wiperPos - pot.targetPos) <= pot.tolerance;
+            if (w.motorStations[0]) w.motorStations[0].requiredVoltage = nextCal.m1Req;
+            if (w.motorStations[1]) w.motorStations[1].requiredVoltage = nextCal.m2Req;
+            if (w.isotopeCore) {
+              w.isotopeCore.lockedCount = w.calibrationIndex;
+            }
+            if (w.level.timeLimit > 0) {
+              w.timeRemaining = Math.min(w.level.timeLimit, w.timeRemaining + 8);
+            }
+            w.score += 50;
+            w.flashColor = "rgba(52, 211, 153, 0.22)";
+            w.flashTimer = 0.35;
+            this.audio.playMotorOnline();
+            const wiperX = pot.trackX + pot.wiperPos * pot.trackW;
+            spawnBurst(w.particles, wiperX, pot.trackY, CONFIG.COLORS.ENERGY, 18, this.settings.data.fxQuality);
+            if (w.isotopeCore) {
+              spawnBurst(w.particles, w.isotopeCore.x, w.isotopeCore.y, CONFIG.COLORS.ENERGY, 24, this.settings.data.fxQuality);
+            }
+            this.ui.pushNotification(
+              `${curCal.label} LOCKED (${w.calibrationIndex}/${w.calibrationPoints.length}) — SET WIPER FOR ${nextCal.label} (+8s)`,
+              "success"
+            );
+            this.ui.updateHUD(w);
+            return;
+          }
+        }
+        this.triggerCircuitCompletion();
+        return;
+      }
+
+      w.attemptsRemaining = Math.max(0, w.attemptsRemaining - 1);
+      w.flashColor = "rgba(251, 113, 133, 0.25)";
+      w.flashTimer = 0.38;
+      this.audio.playLockFail();
+
+      const wiperX = pot.trackX + pot.wiperPos * pot.trackW;
+      spawnBurst(w.particles, wiperX, pot.trackY, CONFIG.COLORS.HAZARD, 16, this.settings.data.fxQuality);
+
+      if (w.attemptsRemaining <= 0) {
+        w.failureReason = "Calibration Attempts Exhausted";
+        this.ui.pushNotification("CALIBRATION FAILED — NO ATTEMPTS REMAINING", "failure");
+        this.ui.updateHUD(w);
+        this.states.transition(GAME_STATES.GAME_OVER);
+        return;
+      }
+
+      const underVolted = w.motorStations.find((m) => !m.active);
+      let detail = "WIPER MISALIGNED";
+      if (!allRelaysDone) {
+        detail = `ENGAGE RLY-${w.nextRelayOrder} FIRST`;
+      } else if (!allDocked) {
+        detail = "DOCK BUS-A & BUS-B FIRST";
+      } else if (!voltageMet) {
+        detail = `CHARGE TO ${w.level.targetVoltage}V FIRST`;
+      } else if (underVolted) {
+        detail = `${underVolted.label} NEEDS ${underVolted.requiredVoltage}V`;
+      }
+      this.ui.pushNotification(
+        `LOCK FAILED: ${detail} (${w.attemptsRemaining} ATTEMPTS LEFT)`,
+        "failure"
+      );
+      this.ui.updateHUD(w);
+    }
+
     launchSelectedLevel() {
       const level = LEVELS[this.selectedLevelId] || LEVELS[0];
       this.world = createWorld(level);
       this.ui.updateLevelBadges();
       this.ui.initWorldHUD(this.world);
       this.states.transition(GAME_STATES.PLAYING);
-      this.ui.pushNotification(
-        `${level.code}: CHARGE ${level.targetVoltage}V & ACTIVATE MOTORS`,
-        "info"
-      );
+      if (level.isFinal) {
+        this.ui.pushNotification(
+          `${level.code}: BREACH CORE SHIELD → RLY 1–3 → DOCK BUS [F] → 3× CALIBRATION LOCKS [C]`,
+          "info"
+        );
+      } else if (level.sequentialMode) {
+        this.ui.pushNotification(
+          `${level.code}: SEQ 1 RELAYS → 2 DOCK BUS [F] → 3 ALIGN & POWER`,
+          "info"
+        );
+      } else if (level.maxAttempts > 0 || level.timeLimit > 0) {
+        this.ui.pushNotification(
+          `${level.code}: ${level.timeLimit}s LIMIT • ${level.maxAttempts} ATTEMPTS • PRESS [C] TO LOCK`,
+          "info"
+        );
+      } else if (level.movingComponents && level.movingComponents.length > 0) {
+        this.ui.pushNotification(
+          `${level.code}: USE [F] HIGH/ZERO-FRICTION TO DOCK BUS-A & BUS-B`,
+          "info"
+        );
+      } else if (level.hasDecayTrails) {
+        this.ui.pushNotification(
+          `${level.code}: AVOID RADIOACTIVE TRAILS & COMPLETE VOLTAGE PUZZLE`,
+          "info"
+        );
+      } else {
+        this.ui.pushNotification(
+          `${level.code}: ALIGN WIPER [Q/E] & POWER M-01 + M-02`,
+          "info"
+        );
+      }
     }
 
     launchNextLevel() {
