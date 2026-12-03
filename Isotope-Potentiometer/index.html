@@ -15,21 +15,99 @@
 
       <!-- UI Overlay Layer -->
       <div id="ui-layer">
-        <!-- In-Game Top-Right HUD Controls (Pause Button) -->
-        <div id="hud-controls" class="ui-layer-bar is-hidden" aria-hidden="true">
-          <span id="hud-level-badge" class="hud-badge">CHAMBER 01</span>
-          <button
-            id="btn-pause"
-            class="sci-icon-btn"
-            type="button"
-            aria-label="Pause Simulation"
-            title="Pause (P / Esc)"
-          >
-            <span class="pause-glyph" aria-hidden="true">
-              <span></span><span></span>
-            </span>
-            <span class="btn-label">PAUSE</span>
-          </button>
+        <!-- IN-GAME SCIENCE-FICTION HUD (Phase 6) -->
+        <div id="hud-overlay" class="hud-overlay is-hidden" aria-hidden="true">
+          <!-- Top Telemetry Rail -->
+          <header class="hud-top-bar">
+            <!-- Level & Voltage Cluster -->
+            <div class="hud-cluster hud-cluster-left">
+              <div class="hud-chip">
+                <span class="hud-label">LEVEL</span>
+                <span id="hud-level-badge" class="hud-val hud-val-cyan">CHAMBER 01</span>
+              </div>
+
+              <div class="hud-chip hud-voltage-chip">
+                <span class="hud-label">VOLTAGE</span>
+                <span id="hud-voltage-val" class="hud-val hud-val-emerald">0.0 / 100 V</span>
+                <div class="hud-mini-track" aria-hidden="true">
+                  <div id="hud-voltage-fill" class="hud-mini-fill fill-emerald" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Integrity & Particle Decay Cluster -->
+            <div class="hud-cluster hud-cluster-center">
+              <div class="hud-chip hud-integrity-chip">
+                <span class="hud-label">CORE</span>
+                <div class="hud-mini-track hud-track-wide" aria-hidden="true">
+                  <div id="hud-integrity-fill" class="hud-mini-fill fill-cyan" style="width: 100%"></div>
+                </div>
+                <span id="hud-integrity-val" class="hud-val">100%</span>
+              </div>
+
+              <div class="hud-chip" id="hud-decay-chip">
+                <span class="hud-label">DECAY</span>
+                <span id="hud-decay-dot" class="status-dot dot-nominal" aria-hidden="true"></span>
+                <span id="hud-decay-val" class="hud-val">NOMINAL</span>
+                <span id="hud-decay-rate" class="hud-sub">0.0 mBq</span>
+              </div>
+            </div>
+
+            <!-- Motor Status, Friction Mode & Pause Cluster -->
+            <div class="hud-cluster hud-cluster-right">
+              <div class="hud-chip">
+                <span class="hud-label">MOTORS</span>
+                <div id="hud-motors-list" class="hud-motors-list">
+                  <!-- Populated dynamically per level -->
+                </div>
+              </div>
+
+              <button
+                id="btn-friction-mode"
+                class="hud-action-chip"
+                type="button"
+                title="Cycle Friction Mode (F)"
+              >
+                <span class="hud-label">FRICTION</span>
+                <span id="hud-friction-val" class="hud-val hud-val-cyan">DAMPED</span>
+              </button>
+
+              <button
+                id="btn-pause"
+                class="sci-icon-btn"
+                type="button"
+                aria-label="Pause Simulation"
+                title="Pause (P / Esc)"
+              >
+                <span class="pause-glyph" aria-hidden="true">
+                  <span></span><span></span>
+                </span>
+                <span class="btn-label">PAUSE</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Success / Failure Notification Toast Feed -->
+          <div id="hud-notifications" class="hud-notifications" aria-live="polite"></div>
+
+          <!-- Bottom Objectives, Potentiometer Telemetry & Controls Rail -->
+          <footer class="hud-bottom-bar">
+            <div class="hud-chip hud-objective-chip">
+              <span class="hud-label">OBJECTIVE</span>
+              <span id="hud-objective-text" class="hud-val">Reach 100V &amp; Align Wiper</span>
+            </div>
+            <div class="hud-chip" id="hud-pot-chip">
+              <span class="hud-label">WIPER</span>
+              <span id="hud-pot-pos" class="hud-val hud-val-cyan">50% (5.0k&Omega;)</span>
+              <span class="hud-label">V<sub>OUT</sub></span>
+              <span id="hud-pot-vout" class="hud-val hud-val-emerald">50.0 V</span>
+              <span id="hud-pot-align" class="pot-align-badge is-aligned">ALIGNED</span>
+            </div>
+            <div class="hud-chip hud-instructions-chip">
+              <span class="hud-label">CONTROLS</span>
+              <span class="hud-sub">WASD: Core &bull; Q/E or Drag: Wiper &bull; Space: Pulse &bull; F: Friction</span>
+            </div>
+          </footer>
         </div>
 
         <!-- MAIN MENU SCREEN -->
@@ -43,7 +121,7 @@
             <div class="title-code">PROJECT DESIGNATION // G1553</div>
             <h1 class="game-title">G1553 – ISOTOPE POTENTIOMETER</h1>
             <p class="game-subtitle">
-              Calibrate the cyclotron containment field, harvest energized isotopes, and resist unstable decay.
+              Calibrate the cyclotron containment field, energize motor stations, and stabilize the potentiometer voltage.
             </p>
           </header>
 
@@ -72,7 +150,7 @@
 
           <footer class="menu-footer">
             <span>CONTROLS: WASD / ARROWS / POINTER DRAG</span>
-            <span>PULSE: SPACE &bull; PAUSE: P / ESC</span>
+            <span>PULSE: SPACE &bull; FRICTION: F &bull; PAUSE: P / ESC</span>
           </footer>
         </section>
 
@@ -111,20 +189,20 @@
 
             <div class="instructions-grid">
               <div class="info-tile">
-                <h3>1. PILOT THE ISOTOPE CORE</h3>
-                <p>Use <strong>W A S D</strong> or <strong>Arrow Keys</strong> (or click/touch &amp; drag) to steer the charged core through the cyclotron chamber.</p>
+                <h3>1. PILOT &amp; FRICTION MODES</h3>
+                <p>Use <strong>W A S D</strong>, <strong>Arrows</strong>, or pointer drag to steer. Press <strong>F</strong> (or click the HUD indicator) to switch between <strong>DAMPED</strong>, <strong>VACUUM</strong>, and <strong>MAG-BRAKE</strong> friction modes.</p>
               </div>
               <div class="info-tile">
-                <h3>2. MAGNETIC PULSE DASH</h3>
-                <p>Press <strong>SPACE</strong> to trigger a directional Lorentz pulse, boosting velocity to evade decay orbs or reach distant nodes.</p>
+                <h3>2. HALF-LIFE POTENTIOMETER</h3>
+                <p>Drag the <strong>wiper contact</strong> with your mouse or press <strong>Q / E</strong> (or <strong>[ / ]</strong>) to match the decaying half-life target zone and stabilize <strong>V<sub>OUT</sub></strong> voltage division.</p>
               </div>
               <div class="info-tile">
-                <h3>3. HARVEST ENERGY ISOTOPES</h3>
-                <p>Collect glowing <strong>emerald isotopes</strong> to charge the potentiometer score and restore <strong>+5% Core Integrity</strong>.</p>
+                <h3>3. ENERGIZE MOTORS &amp; ISOTOPES</h3>
+                <p>Collect <strong>emerald isotopes</strong> and pulse (<strong>SPACE</strong>) near amber <strong>Motor Stations</strong> to charge bus voltage and restore <strong>+5% Core Integrity</strong>.</p>
               </div>
               <div class="info-tile">
-                <h3>4. CONTAINMENT HAZARDS</h3>
-                <p>Avoid <strong>crimson decay orbs</strong> and rebounding trajectories off magnetic baffles. Reaching 0% integrity destabilizes the core.</p>
+                <h3>4. MONITOR PARTICLE DECAY</h3>
+                <p>Watch the HUD <strong>Decay</strong> indicator and avoid crimson decay orbs. Reach target voltage with all motors online and the potentiometer aligned.</p>
               </div>
             </div>
 
@@ -207,12 +285,27 @@
           </div>
         </section>
 
-        <!-- GAME OVER OVERLAY -->
+        <!-- CHAMBER SUCCESS OVERLAY -->
+        <section id="screen-victory" class="menu-screen overlay-screen" aria-label="Chamber Stabilized" aria-hidden="true">
+          <div class="modal-card modal-success">
+            <div class="panel-kicker">CALIBRATION COMPLETE</div>
+            <h2 class="modal-title">CHAMBER STABILIZED</h2>
+            <p class="modal-sub" id="victory-summary">Target Voltage Reached: 100.0 V</p>
+            <div class="modal-actions">
+              <button id="btn-next-level" class="sci-btn sci-btn-primary" type="button">NEXT CHAMBER</button>
+              <button id="btn-replay-victory" class="sci-btn" type="button">REPLAY CHAMBER</button>
+              <button id="btn-levels-victory" class="sci-btn" type="button">LEVEL SELECTION</button>
+              <button id="btn-menu-victory" class="sci-btn" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME OVER / FAILURE OVERLAY -->
         <section id="screen-gameover" class="menu-screen overlay-screen" aria-label="Core Destabilized" aria-hidden="true">
           <div class="modal-card modal-danger">
-            <div class="panel-kicker">CONTAINMENT BREACH</div>
+            <div class="panel-kicker">CONTAINMENT FAILURE</div>
             <h2 class="modal-title">CORE DESTABILIZED</h2>
-            <p class="modal-sub" id="gameover-summary">Final Energy Collected: 0 MeV</p>
+            <p class="modal-sub" id="gameover-summary">Final Voltage: 0.0 V</p>
             <div class="modal-actions">
               <button id="btn-retry" class="sci-btn sci-btn-primary" type="button">RETRY CHAMBER</button>
               <button id="btn-levels-gameover" class="sci-btn" type="button">LEVEL SELECTION</button>
