@@ -853,6 +853,25 @@ body {
   box-shadow: 0 0 20px rgba(52, 211, 153, 0.22);
 }
 
+.level-card.is-completed:not(.is-selected) {
+  border-color: rgba(52, 211, 153, 0.42);
+  background: rgba(12, 36, 56, 0.72);
+}
+
+.level-card.is-locked {
+  opacity: 0.54;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(10, 18, 36, 0.56);
+  cursor: not-allowed;
+}
+
+.level-card.is-locked:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(10, 18, 36, 0.56);
+}
+
 .level-card-top {
   display: flex;
   justify-content: space-between;
@@ -866,6 +885,42 @@ body {
 
 .level-card.is-selected .level-card-top {
   color: var(--emerald);
+}
+
+.level-card-status {
+  display: inline-block;
+  margin-top: 0.45em;
+  padding: 0.16em 0.5em;
+  border-radius: 0.3em;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.level-card-status.status-locked {
+  color: #94a3b8;
+  background: rgba(51, 65, 85, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.level-card-status.status-unlocked {
+  color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.32);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.level-card-status.status-completed {
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.48);
+  border: 1px solid rgba(52, 211, 153, 0.52);
+}
+
+.panel-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
 }
 
 .level-card h3 {

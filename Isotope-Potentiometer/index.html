@@ -186,7 +186,7 @@
           <div class="panel-card panel-card-wide">
             <div class="panel-header">
               <div>
-                <div class="panel-kicker">CYCLOTRON SECTORS // SELECT CHAMBER</div>
+                <div class="panel-kicker">CYCLOTRON SECTORS // <span id="levels-progress-badge">0 / 6 COMPLETED</span></div>
                 <h2 class="panel-title">LEVEL SELECTION</h2>
               </div>
               <button class="sci-btn sci-btn-sm" data-nav="main" type="button">BACK</button>
@@ -198,7 +198,10 @@
 
             <div class="panel-footer">
               <span id="selected-level-summary" class="footer-note">Selected: Chamber 01</span>
-              <button class="sci-btn sci-btn-primary" id="btn-levels-play" type="button">PLAY SELECTED CHAMBER</button>
+              <div class="panel-footer-actions">
+                <button class="sci-btn sci-btn-sm" id="btn-reset-progress" type="button">RESET PROGRESS</button>
+                <button class="sci-btn sci-btn-primary" id="btn-levels-play" type="button">PLAY SELECTED CHAMBER</button>
+              </div>
             </div>
           </div>
         </section>

@@ -29,6 +29,7 @@
     ARENA_PADDING: 54,
     MAX_DT: 0.05,
     STORAGE_KEY: "g1553_isotope_settings_v1",
+    PROGRESS_STORAGE_KEY: "g1553_isotope_progress_v1",
     PLAYER: {
       RADIUS: 20,
       DASH_IMPULSE: 650,
@@ -532,6 +533,75 @@
 
     reset() {
       this.data = { ...DEFAULT_SETTINGS };
+      this.save();
+    }
+  }
+
+  class ProgressManager {
+    constructor() {
+      this.data = {
+        highestUnlockedId: 0,
+        completedIds: [],
+      };
+      this.load();
+    }
+
+    load() {
+      try {
+        const raw = window.localStorage.getItem(CONFIG.PROGRESS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const maxId = LEVELS.length - 1;
+        const completed = Array.isArray(parsed.completedIds)
+          ? [...new Set(parsed.completedIds.filter((id) => Number.isInteger(id) && id >= 0 && id <= maxId))].sort((a, b) => a - b)
+          : [];
+        let highest = Number.isInteger(parsed.highestUnlockedId)
+          ? Math.max(0, Math.min(maxId, parsed.highestUnlockedId))
+          : 0;
+        for (const id of completed) {
+          highest = Math.max(highest, Math.min(maxId, id + 1));
+        }
+        this.data.completedIds = completed;
+        this.data.highestUnlockedId = highest;
+      } catch {
+        // Fallback silently if storage is blocked
+      }
+    }
+
+    save() {
+      try {
+        window.localStorage.setItem(CONFIG.PROGRESS_STORAGE_KEY, JSON.stringify(this.data));
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
+    }
+
+    isUnlocked(levelId) {
+      return levelId >= 0 && levelId < LEVELS.length && levelId <= this.data.highestUnlockedId;
+    }
+
+    isCompleted(levelId) {
+      return this.data.completedIds.includes(levelId);
+    }
+
+    recordCompletion(levelId) {
+      const maxId = LEVELS.length - 1;
+      if (!this.data.completedIds.includes(levelId)) {
+        this.data.completedIds.push(levelId);
+        this.data.completedIds.sort((a, b) => a - b);
+      }
+      const nextUnlock = Math.min(maxId, levelId + 1);
+      const unlockedNew = nextUnlock > this.data.highestUnlockedId;
+      this.data.highestUnlockedId = Math.max(this.data.highestUnlockedId, nextUnlock);
+      this.save();
+      return unlockedNew ? nextUnlock : null;
+    }
+
+    reset() {
+      this.data = {
+        highestUnlockedId: 0,
+        completedIds: [],
+      };
       this.save();
     }
   }
@@ -2658,6 +2728,7 @@
       // Menu DOM references
       this.playLevelMeta = document.getElementById("play-level-meta");
       this.levelGrid = document.getElementById("level-grid");
+      this.levelsProgressBadge = document.getElementById("levels-progress-badge");
       this.selectedLevelSummary = document.getElementById("selected-level-summary");
       this.victorySummary = document.getElementById("victory-summary");
       this.victoryKicker = this.screens.victory.querySelector(".panel-kicker");
@@ -2687,8 +2758,17 @@
           </div>
           <h3>${lvl.name}</h3>
           <p>${lvl.description}</p>
+          <span class="level-card-status">LOCKED</span>
         `;
         card.addEventListener("click", () => {
+          if (!this.game.progress.isUnlocked(lvl.id)) {
+            this.game.audio.playLockFail();
+            const prevLvl = LEVELS[lvl.id - 1];
+            this.selectedLevelSummary.textContent = prevLvl
+              ? `Locked: Complete ${prevLvl.code} (${prevLvl.name}) to unlock`
+              : "Chamber locked";
+            return;
+          }
           this.game.audio.playClick();
           this.game.selectLevel(lvl.id);
           this.updateLevelBadges();
@@ -2698,15 +2778,41 @@
     }
 
     updateLevelBadges() {
+      const progress = this.game.progress;
       const lvl = LEVELS[this.game.selectedLevelId] || LEVELS[0];
+      const completedCount = progress.data.completedIds.length;
+      const isCurCompleted = progress.isCompleted(lvl.id);
+
       this.hudLevelBadge.textContent = lvl.code;
       this.playLevelMeta.textContent = lvl.code;
-      this.selectedLevelSummary.textContent = `Selected: ${lvl.code} — ${lvl.name} (${lvl.targetVoltage} V target)`;
+      if (this.levelsProgressBadge) {
+        this.levelsProgressBadge.textContent = `${completedCount} / ${LEVELS.length} COMPLETED`;
+      }
+      this.selectedLevelSummary.textContent =
+        `Selected: ${lvl.code} — ${lvl.name} (${lvl.targetVoltage}V • ${isCurCompleted ? "COMPLETED" : "UNLOCKED"})`;
 
       const cards = this.levelGrid.querySelectorAll(".level-card");
       for (const card of cards) {
         const id = Number(card.dataset.levelId);
+        const unlocked = progress.isUnlocked(id);
+        const completed = progress.isCompleted(id);
         card.classList.toggle("is-selected", id === this.game.selectedLevelId);
+        card.classList.toggle("is-locked", !unlocked);
+        card.classList.toggle("is-unlocked", unlocked && !completed);
+        card.classList.toggle("is-completed", completed);
+        card.setAttribute("aria-disabled", unlocked ? "false" : "true");
+
+        const statusEl = card.querySelector(".level-card-status");
+        if (statusEl) {
+          statusEl.className = `level-card-status ${
+            completed ? "status-completed" : unlocked ? "status-unlocked" : "status-locked"
+          }`;
+          statusEl.textContent = completed
+            ? "COMPLETED ✓"
+            : unlocked
+              ? "UNLOCKED"
+              : "LOCKED";
+        }
       }
     }
 
@@ -2975,6 +3081,7 @@
 
       click("btn-instructions-play", () => this.game.launchSelectedLevel());
       click("btn-levels-play", () => this.game.launchSelectedLevel());
+      click("btn-reset-progress", () => this.game.resetProgress());
 
       document.querySelectorAll("[data-nav]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -4162,6 +4269,7 @@
       this.shell = shell;
 
       this.settings = new SettingsManager();
+      this.progress = new ProgressManager();
       this.audio = new AudioSynth(this.settings);
       this.input = new InputManager(canvas, CONFIG.LOGICAL_WIDTH, CONFIG.LOGICAL_HEIGHT);
       this.physics = new PhysicsSystem();
@@ -4175,10 +4283,10 @@
         this.settings
       );
 
-      this.selectedLevelId = 0;
+      this.selectedLevelId = this.progress.data.highestUnlockedId;
       this.menuElapsed = 0;
       this.backdrop = createCyclotronBackdrop();
-      this.world = createWorld(LEVELS[0]);
+      this.world = createWorld(LEVELS[this.selectedLevelId] || LEVELS[0]);
       this.ui = new UIManager(this);
       this.states = new StateManager(this);
 
@@ -4189,9 +4297,17 @@
     }
 
     selectLevel(levelId) {
-      if (LEVELS[levelId]) {
+      if (LEVELS[levelId] && this.progress.isUnlocked(levelId)) {
         this.selectedLevelId = levelId;
+        return true;
       }
+      return false;
+    }
+
+    resetProgress() {
+      this.progress.reset();
+      this.selectedLevelId = 0;
+      this.ui.updateLevelBadges();
     }
 
     cycleFrictionMode() {
@@ -4208,6 +4324,9 @@
       const w = this.world;
       if (w.circuitCompleted) return;
       const isFinal = Boolean(w.level.isFinal);
+      const unlockedId = this.progress.recordCompletion(w.level.id);
+      this.ui.updateLevelBadges();
+
       w.circuitCompleted = true;
       w.circuitCompleteDuration = isFinal ? 3.2 : 1.5;
       w.circuitCompleteTimer = w.circuitCompleteDuration;
@@ -4218,10 +4337,13 @@
         w.isotopeCore.lockedCount = w.isotopeCore.totalLocks;
       }
       this.audio.playSuccess();
+      const unlockMsg = unlockedId !== null && LEVELS[unlockedId]
+        ? ` — ${LEVELS[unlockedId].code} UNLOCKED!`
+        : "";
       this.ui.pushNotification(
         isFinal
           ? "ISOTOPE CORE STABILIZED — FINAL CONTAINMENT COMPLETE!"
-          : "CIRCUIT COMPLETE — TWIN MOTORS SYNCHRONIZED!",
+          : `CIRCUIT COMPLETE — TWIN MOTORS SYNCHRONIZED!${unlockMsg}`,
         "success"
       );
       for (const motor of w.motorStations) {
@@ -4330,6 +4452,9 @@
     }
 
     launchSelectedLevel() {
+      if (!this.progress.isUnlocked(this.selectedLevelId)) {
+        this.selectedLevelId = this.progress.data.highestUnlockedId;
+      }
       const level = LEVELS[this.selectedLevelId] || LEVELS[0];
       this.world = createWorld(level);
       this.ui.updateLevelBadges();
