@@ -613,6 +613,8 @@
     constructor(settings) {
       this.settings = settings;
       this.ctx = null;
+      this._ambience = null;
+      this._ambienceDesired = false;
     }
 
     _ensureContext() {
@@ -628,6 +630,59 @@
         this.ctx.resume().catch(() => {});
       }
       return this.ctx;
+    }
+
+    _initAmbience(ctx) {
+      if (this._ambience) return this._ambience;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 210;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+
+      const oscSub = ctx.createOscillator();
+      oscSub.type = "sine";
+      oscSub.frequency.value = 58;
+
+      const oscHarm = ctx.createOscillator();
+      oscHarm.type = "triangle";
+      oscHarm.frequency.value = 116.3;
+
+      const harmGain = ctx.createGain();
+      harmGain.gain.value = 0.35;
+
+      oscSub.connect(filter);
+      oscHarm.connect(harmGain);
+      harmGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      oscSub.start();
+      oscHarm.start();
+
+      this._ambience = { filter, gain, oscSub, oscHarm };
+      return this._ambience;
+    }
+
+    setAmbience(active) {
+      this._ambienceDesired = Boolean(active);
+      this.refreshAmbience();
+    }
+
+    refreshAmbience() {
+      const enabled = this.settings.data.audioEnabled && this.settings.data.audioVolume > 0;
+      if (!this._ambienceDesired || !enabled) {
+        if (this._ambience && this.ctx) {
+          this._ambience.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
+        }
+        return;
+      }
+      const ctx = this._ensureContext();
+      if (!ctx) return;
+      const amb = this._initAmbience(ctx);
+      const targetGain = (this.settings.data.audioVolume / 100) * 0.045;
+      amb.gain.gain.setTargetAtTime(Math.max(0.0001, targetGain), ctx.currentTime, 0.18);
     }
 
     _playTone(freqStart, freqEnd, duration, type = "sine", gainScale = 0.16) {
@@ -656,19 +711,34 @@
       this._playTone(580, 740, 0.06, "triangle", 0.11);
     }
 
+    playWiperStep(pos = 0.5) {
+      const freq = 360 + Math.max(0, Math.min(1, pos)) * 340;
+      this._playTone(freq, freq * 0.94, 0.028, "triangle", 0.048);
+    }
+
     playPickup() {
       this._playTone(520, 980, 0.14, "sine", 0.18);
     }
 
     playMotorOnline() {
-      this._playTone(440, 880, 0.22, "triangle", 0.18);
+      this._playTone(220, 440, 0.24, "triangle", 0.13);
+      this._playTone(440, 880, 0.24, "sine", 0.15);
     }
 
-    playSuccess() {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
+    playMotorOffline() {
+      this._playTone(340, 140, 0.16, "triangle", 0.09);
+    }
+
+    playSuccess(isFinal = false) {
+      const notes = isFinal
+        ? [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51]
+        : [523.25, 659.25, 783.99, 1046.5];
+      if (isFinal) {
+        this._playTone(130.81, 196.0, 0.72, "sine", 0.14);
+      }
       notes.forEach((freq, idx) => {
         window.setTimeout(() => {
-          this._playTone(freq, freq * 1.04, 0.22, "sine", 0.16);
+          this._playTone(freq, freq * 1.03, isFinal ? 0.3 : 0.22, "sine", 0.16);
         }, idx * 75);
       });
     }
@@ -684,6 +754,15 @@
 
     playPulse() {
       this._playTone(320, 140, 0.16, "sawtooth", 0.1);
+    }
+
+    playBump(speed = 200) {
+      const norm = Math.max(0.2, Math.min(1, speed / 520));
+      this._playTone(110 + norm * 75, 55, 0.075, "triangle", 0.045 + norm * 0.065);
+    }
+
+    playDecaySizzle() {
+      this._playTone(920, 520, 0.055, "sawtooth", 0.04);
     }
 
     playImpact() {
@@ -1682,11 +1761,13 @@
       ctx.restore();
     }
 
-    drawElectricalConnections(connections) {
+    drawElectricalConnections(connections, elapsed = 0) {
       const ctx = this.ctx;
+      const highFx = this.settings.data.fxQuality === "high";
       ctx.save();
 
-      for (const conn of connections) {
+      for (let cIdx = 0; cIdx < connections.length; cIdx++) {
+        const conn = connections[cIdx];
         const pts = conn.points;
         if (pts.length < 2) continue;
 
@@ -1741,6 +1822,19 @@
         ctx.arc(pos.x, pos.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
+
+        // Lightweight flickering electrical arc on energized conduits
+        if (highFx && isMotorOnline && Math.sin(elapsed * 26 + cIdx * 3.1) > 0.62) {
+          const jitterX = Math.sin(elapsed * 53 + cIdx) * 8;
+          const jitterY = Math.cos(elapsed * 47 + cIdx) * 8;
+          ctx.strokeStyle = "#a7f3d0";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.lineTo(pos.x + jitterX * 0.5, pos.y + jitterY * 0.5);
+          ctx.lineTo(pos.x - jitterX, pos.y + jitterY);
+          ctx.stroke();
+        }
       }
 
       ctx.restore();
@@ -2651,9 +2745,19 @@
     drawParticles(particles) {
       const ctx = this.ctx;
       ctx.save();
+      ctx.lineCap = "round";
       for (const p of particles) {
         const alpha = Math.max(0, p.life / p.maxLife);
         ctx.globalAlpha = alpha;
+        const spdSq = p.vx * p.vx + p.vy * p.vy;
+        if (spdSq > 9000) {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1, p.size * alpha * 0.85);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 0.026, p.y - p.vy * 0.026);
+          ctx.stroke();
+        }
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
@@ -3223,6 +3327,7 @@
       audioToggle.addEventListener("change", () => {
         this.game.settings.data.audioEnabled = audioToggle.checked;
         this.game.settings.save();
+        this.game.audio.refreshAmbience();
         this.game.audio.playClick();
       });
 
@@ -3231,6 +3336,7 @@
         this.game.settings.data.audioVolume = val;
         audioVolVal.textContent = `${val}%`;
         this.game.settings.save();
+        this.game.audio.refreshAmbience();
       });
 
       fxSelect.addEventListener("change", () => {
@@ -3400,6 +3506,7 @@
       tolerance: levelConfig.wiperTolerance || (isTut ? 0.05 : potCfg.TOLERANCE),
       initialWiperPos: startWiper,
       wiperPos: startWiper,
+      lastAudioPos: startWiper,
       targetPos: startTarget,
       calibrationPoints,
       calibrationIndex: 0,
@@ -3491,6 +3598,8 @@
       nextRelayOrder: 1,
       sequenceStage: levelConfig.sequentialMode ? 1 : 3,
       relayWarnCooldown: 0,
+      bumpSoundCooldown: 0,
+      decaySoundCooldown: 0,
       decayTrails: [],
       potentiometer,
       connections,
@@ -3658,6 +3767,9 @@
         maxLife,
       });
     }
+    if (particles.length > 180) {
+      particles.splice(0, particles.length - 180);
+    }
   }
 
   class StateManager {
@@ -3731,11 +3843,13 @@
     enter() {
       this.game.ui.showScreen("none");
       this.game.ui.setHudVisible(true);
+      this.game.audio.setAmbience(true);
       this.game.canvas.focus({ preventScroll: true });
     }
 
     exit() {
       this.game.canvas.style.cursor = "crosshair";
+      this.game.audio.setAmbience(false);
       if (this.game.world && this.game.world.potentiometer) {
         this.game.world.potentiometer.isDragging = false;
       }
@@ -3860,6 +3974,11 @@
         );
       }
 
+      if (Math.abs(pot.wiperPos - (pot.lastAudioPos ?? pot.wiperPos)) >= 0.025) {
+        pot.lastAudioPos = pot.wiperPos;
+        audio.playWiperStep(pot.wiperPos);
+      }
+
       canvas.style.cursor = pot.isDragging ? "grabbing" : pot.isHovered ? "ew-resize" : "crosshair";
 
       // 2) Player Core Movement (keyboard or pointer steering when not dragging wiper)
@@ -3966,6 +4085,28 @@
       physics.updateDecayTrails(world.decayTrails, dt, world.bounds);
       physics.updateParticles(world.particles, dt, world.bounds);
 
+      world.bumpSoundCooldown = Math.max(0, (world.bumpSoundCooldown || 0) - dt);
+      world.decaySoundCooldown = Math.max(0, (world.decaySoundCooldown || 0) - dt);
+
+      if (
+        settings.data.fxQuality === "high" &&
+        world.decayTrails.length > 0 &&
+        world.particles.length < 160 &&
+        Math.random() < 0.28
+      ) {
+        const sample = world.decayTrails[Math.floor(Math.random() * world.decayTrails.length)];
+        world.particles.push({
+          x: sample.x + (Math.random() - 0.5) * 10,
+          y: sample.y + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 32,
+          vy: -18 - Math.random() * 28,
+          size: 2.0,
+          color: sample.age >= sample.activeDelay ? "#bef264" : "#fbbf24",
+          life: 0.32,
+          maxLife: 0.32,
+        });
+      }
+
       for (const imp of playerImpacts) {
         if (imp.isGate && player.invulnTimer <= 0) {
           player.integrity = Math.max(0, player.integrity - 10);
@@ -3978,8 +4119,14 @@
             states.transition(GAME_STATES.GAME_OVER);
             return;
           }
-        } else if (imp.speed > 180) {
-          spawnBurst(world.particles, imp.x, imp.y, "#7dd3fc", 5, settings.data.fxQuality);
+        } else if (imp.speed > 115) {
+          if (world.bumpSoundCooldown <= 0) {
+            world.bumpSoundCooldown = 0.09;
+            audio.playBump(imp.speed);
+          }
+          if (imp.speed > 175) {
+            spawnBurst(world.particles, imp.x, imp.y, "#7dd3fc", 5, settings.data.fxQuality);
+          }
         }
       }
 
@@ -4100,6 +4247,7 @@
         if (minHazardDist < 95 || player.integrity <= 25) {
           world.decayState.level = "CRITICAL";
           if (prevDecayLevel !== "CRITICAL" && world.decayState.warnCooldown <= 0) {
+            audio.playDecaySizzle();
             ui.pushNotification("WARNING: CRITICAL PARTICLE DECAY PROXIMITY", "failure");
             world.decayState.warnCooldown = 4.0;
           }
@@ -4230,6 +4378,7 @@
           }
         } else if (!motor.active && wasActive && motor.notifyCooldown <= 0) {
           motor.notifyCooldown = 0.35;
+          audio.playMotorOffline();
           ui.pushNotification(
             `${motor.label} UNDER-VOLTED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
             "failure"
@@ -4278,7 +4427,7 @@
       const w = this.game.world;
       renderer.drawLaboratoryLighting(w, w.elapsed, 0.9);
       renderer.drawFrictionAtmosphere(w, w.elapsed);
-      renderer.drawElectricalConnections(w.connections);
+      renderer.drawElectricalConnections(w.connections, w.elapsed);
       renderer.drawCyclotronRings(this.game.backdrop, w.elapsed, 0.72);
       renderer.drawChamberPerimeter(w.bounds);
       renderer.drawPlatforms(w.platforms);
@@ -4472,7 +4621,7 @@
         w.isotopeCore.stabilized = true;
         w.isotopeCore.lockedCount = w.isotopeCore.totalLocks;
       }
-      this.audio.playSuccess();
+      this.audio.playSuccess(isFinal);
       const unlockMsg = unlockedId !== null && LEVELS[unlockedId]
         ? ` — ${LEVELS[unlockedId].code} UNLOCKED!`
         : "";
