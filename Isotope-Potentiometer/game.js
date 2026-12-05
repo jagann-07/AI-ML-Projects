@@ -1519,7 +1519,8 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.stage.style.width = `${displayW}px`;
       this.stage.style.height = `${displayH}px`;
-      this.stage.style.fontSize = `${displayW / 80}px`;
+      this.stage.style.fontSize = `${Math.max(9.5, displayW / 80)}px`;
+      this.stage.classList.toggle("is-compact", displayW < 820);
 
       this.canvas.width = Math.round(this.logicalWidth * this.dpr);
       this.canvas.height = Math.round(this.logicalHeight * this.dpr);
@@ -3827,6 +3828,28 @@
       } else if (ui.activeMenuScreen === "main" && input.justPressed("Enter")) {
         this.game.audio.playClick();
         this.game.launchSelectedLevel();
+      } else if (ui.activeMenuScreen === "levels") {
+        if (input.justPressed("ArrowLeft") || input.justPressed("KeyA")) {
+          const prevId = this.game.selectedLevelId - 1;
+          if (this.game.selectLevel(prevId)) {
+            this.game.audio.playClick();
+            ui.updateLevelBadges();
+          }
+        } else if (input.justPressed("ArrowRight") || input.justPressed("KeyD")) {
+          const nextId = this.game.selectedLevelId + 1;
+          if (this.game.selectLevel(nextId)) {
+            this.game.audio.playClick();
+            ui.updateLevelBadges();
+          } else if (nextId < LEVELS.length) {
+            this.game.audio.playLockFail();
+          }
+        } else if (input.justPressed("Enter")) {
+          const activeId = document.activeElement && document.activeElement.id;
+          if (activeId !== "btn-reset-progress") {
+            this.game.audio.playClick();
+            this.game.launchSelectedLevel();
+          }
+        }
       }
     }
 

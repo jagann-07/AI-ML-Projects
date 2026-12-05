@@ -21,10 +21,10 @@
   --emerald: #34d399;
   --amber: #fbbf24;
   --crimson: #fb7185;
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border-sci: rgba(56, 189, 248, 0.32);
-  --border-strong: rgba(56, 189, 248, 0.65);
+  --text-main: #f8fafc;
+  --text-muted: #adc0d8;
+  --border-sci: rgba(56, 189, 248, 0.34);
+  --border-strong: rgba(56, 189, 248, 0.7);
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -623,6 +623,7 @@ body {
 
 .sci-btn {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -646,6 +647,16 @@ body {
     box-shadow 180ms ease;
 }
 
+.sci-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(125, 211, 252, 0.14) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 420ms var(--ease-ui);
+  pointer-events: none;
+}
+
 .sci-btn::before {
   content: "";
   position: absolute;
@@ -662,8 +673,12 @@ body {
 .sci-btn:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
-  background: rgba(17, 34, 66, 0.92);
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6), 0 0 18px rgba(56, 189, 248, 0.22);
+  background: rgba(17, 34, 66, 0.94);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6), 0 0 18px rgba(56, 189, 248, 0.24);
+}
+
+.sci-btn:hover::after {
+  transform: translateX(120%);
 }
 
 .sci-btn:hover::before {
@@ -673,7 +688,19 @@ body {
 }
 
 .sci-btn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.985);
+}
+
+.sci-btn:focus-visible,
+.hud-action-chip:focus-visible,
+.sci-icon-btn:focus-visible,
+.level-card:focus-visible,
+.sci-toggle:focus-visible,
+.sci-select:focus-visible,
+.sci-range:focus-visible {
+  outline: 2px solid var(--cyan-bright);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgba(125, 211, 252, 0.42);
 }
 
 .sci-btn-primary {
@@ -734,6 +761,8 @@ body {
 
 .panel-card {
   width: min(56em, 92%);
+  max-height: 92%;
+  overflow-y: auto;
   background: var(--panel-card);
   border: 1px solid var(--border-strong);
   border-radius: 0.75em;
@@ -744,6 +773,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.2em;
+  transform: scale(0.97) translateY(0.4em);
+  transition: transform 280ms var(--ease-ui), opacity 240ms var(--ease-ui);
+}
+
+.menu-screen.is-active .panel-card,
+.menu-screen.is-active .modal-card {
+  transform: scale(1) translateY(0);
 }
 
 .panel-card-wide {
@@ -1035,12 +1071,16 @@ body {
 /* Modals (Pause, Victory, Failure) */
 .modal-card {
   width: min(29em, 88%);
+  max-height: 92%;
+  overflow-y: auto;
   text-align: center;
   padding: 1.9em 2.1em;
   background: var(--panel-card);
   border: 1px solid var(--border-strong);
   border-radius: 0.75em;
   box-shadow: 0 24px 64px rgba(2, 6, 23, 0.9), 0 0 30px rgba(56, 189, 248, 0.16);
+  transform: scale(0.96) translateY(0.5em);
+  transition: transform 280ms var(--ease-ui), opacity 240ms var(--ease-ui);
 }
 
 .modal-danger {
@@ -1093,5 +1133,54 @@ body {
   50% {
     opacity: 0.45;
     transform: scale(0.8);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE VIEWPORT ADAPTATION (Laptops, Narrow Windows & High-DPI)
+   ========================================================================== */
+
+#game-stage.is-compact .hud-instructions-chip {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .menu-screen {
+    padding: 1.4em 1.8em;
+  }
+  .panel-card {
+    padding: 1.25em 1.4em;
+    gap: 0.9em;
+  }
+  .hud-instructions-chip {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .menu-actions {
+    grid-template-columns: 1fr;
+    width: min(24em, 92%);
+  }
+  .level-grid,
+  .instructions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .panel-footer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .hud-top-bar,
+  .hud-bottom-bar {
+    padding: 0 0.7em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
