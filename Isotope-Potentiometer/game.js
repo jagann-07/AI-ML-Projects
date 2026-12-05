@@ -1533,6 +1533,20 @@
         if (pts.length < 2) continue;
 
         const activeColor = conn.motor && conn.motor.active ? CONFIG.COLORS.CONDUIT_ALT : conn.color;
+        const isMotorOnline = Boolean(conn.motor && conn.motor.active);
+
+        if (isMotorOnline) {
+          ctx.strokeStyle = "rgba(52, 211, 153, 0.22)";
+          ctx.lineWidth = 9;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+          ctx.stroke();
+        }
 
         ctx.strokeStyle = CONFIG.COLORS.CONDUIT_BASE;
         ctx.lineWidth = 5;
@@ -1546,8 +1560,8 @@
         ctx.stroke();
 
         ctx.strokeStyle = activeColor;
-        ctx.globalAlpha = conn.motor && conn.motor.active ? 0.72 : 0.4;
-        ctx.lineWidth = 1.8;
+        ctx.globalAlpha = isMotorOnline ? 0.82 : 0.4;
+        ctx.lineWidth = isMotorOnline ? 2.4 : 1.8;
         ctx.stroke();
         ctx.globalAlpha = 1;
 
@@ -1711,7 +1725,19 @@
 
       for (const m of motorStations) {
         const accent = m.active ? CONFIG.COLORS.MOTOR_ROTOR_ACTIVE : CONFIG.COLORS.MOTOR_ROTOR_STANDBY;
-        const chargeRatio = Math.min(1, Math.max(0, m.suppliedVoltage / m.requiredVoltage));
+        const chargeRatio = Math.min(1, Math.max(0, m.suppliedVoltage / Math.max(1, m.requiredVoltage)));
+        const anim = m.activationAnim || 0;
+
+        // Smooth activation aura driven by activationAnim (0 -> 1)
+        if (anim > 0.01) {
+          const haloGrad = ctx.createRadialGradient(m.x, m.y, m.radius * 0.4, m.x, m.y, m.radius + 22 * anim);
+          haloGrad.addColorStop(0, `rgba(52, 211, 153, ${0.32 * anim})`);
+          haloGrad.addColorStop(1, "rgba(52, 211, 153, 0)");
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius + 22 * anim, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Activation surge wave animation when motor transitions ONLINE
         if (m.surgeTimer > 0) {
@@ -1731,7 +1757,7 @@
         ctx.stroke();
 
         ctx.strokeStyle = accent;
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 3.5 + anim * 1.0;
         ctx.beginPath();
         ctx.arc(
           m.x,
@@ -1752,7 +1778,7 @@
         ctx.stroke();
 
         // Stator ring ticks
-        ctx.strokeStyle = m.active ? "rgba(52, 211, 153, 0.55)" : "rgba(251, 191, 36, 0.32)";
+        ctx.strokeStyle = m.active ? `rgba(52, 211, 153, ${0.4 + 0.35 * anim})` : "rgba(251, 191, 36, 0.32)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.radius * 0.76, 0, Math.PI * 2);
@@ -1763,21 +1789,24 @@
         ctx.translate(m.x, m.y);
         ctx.rotate(m.angle);
         ctx.strokeStyle = m.active ? "#a7f3d0" : "#fde68a";
-        ctx.lineWidth = m.active ? 3.5 : 2.5;
+        ctx.lineWidth = 2.5 + anim * 1.4;
         for (let b = 0; b < 4; b++) {
           const a = (Math.PI / 2) * b;
           ctx.beginPath();
           ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
-          ctx.lineTo(Math.cos(a) * (m.radius * 0.68), Math.sin(a) * (m.radius * 0.68));
+          ctx.lineTo(Math.cos(a) * (m.radius * (0.64 + anim * 0.08)), Math.sin(a) * (m.radius * (0.64 + anim * 0.08)));
           ctx.stroke();
         }
         ctx.restore();
 
         // Center hub
         ctx.fillStyle = accent;
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = anim * 12;
         ctx.beginPath();
-        ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
+        ctx.arc(m.x, m.y, 7 + anim * 1.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
 
         // Station ID & individual voltage requirement readout
         ctx.font = "700 10px ui-monospace, Consolas, monospace";
