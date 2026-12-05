@@ -220,8 +220,8 @@
         },
       ],
       motorStations: [
-        { x: 155, y: 165, radius: 34, rpm: 2.0, requiredVoltage: 60, label: "M-01" },
-        { x: 1125, y: 165, radius: 34, rpm: -2.0, requiredVoltage: 70, label: "M-02" },
+        { x: 155, y: 165, radius: 34, rpm: 2.0, requiredVoltage: 46, label: "M-01" },
+        { x: 1125, y: 165, radius: 34, rpm: -2.0, requiredVoltage: 78, label: "M-02" },
       ],
     },
     {
@@ -4154,6 +4154,7 @@
       this.world.frictionIndex = nextIdx;
       const mode = FRICTION_MODES[nextIdx];
       this.world.player.drag = mode.drag;
+      this.audio.playClick();
       this.ui.pushNotification(`FRICTION MODE: ${mode.label}`, "info");
       this.ui.updateHUD(this.world);
     }
