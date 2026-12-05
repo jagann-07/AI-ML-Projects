@@ -3618,8 +3618,8 @@
 
       // 1) Half-Life Potentiometer Wiper Control (Mouse Drag + Keyboard Q/E or [/])
       const inPotArea =
-        input.pointer.x >= pot.trackX - 24 &&
-        input.pointer.x <= pot.trackX + pot.trackW + 24 &&
+        input.pointer.x >= pot.bench.x &&
+        input.pointer.x <= pot.bench.x + pot.bench.w &&
         input.pointer.y >= pot.bench.y - 8 &&
         input.pointer.y <= pot.bench.y + pot.bench.h + 8;
       pot.isHovered = inPotArea;
