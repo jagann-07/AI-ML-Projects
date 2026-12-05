@@ -268,7 +268,7 @@
       startVoltage: 105,
       targetVoltage: 205,
       halfLife: 16,
-      wiperTolerance: 0.05,
+      wiperTolerance: 0.04,
       startFrictionIndex: 1,
       sequentialMode: true,
       hasDecayTrails: true,
@@ -359,9 +359,9 @@
         },
       ],
       gates: [
-        { x: 632, y: 66, w: 16, h: 86, period: 4.6, duty: 0.36, phase: 0, label: "FLUX-N" },
-        { x: 416, y: 225, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 1.4, label: "GATE-L" },
-        { x: 848, y: 435, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 2.8, label: "GATE-R" },
+        { x: 632, y: 66, w: 16, h: 86, period: 4.6, duty: 0.36, phase: 0, moveX: 85, moveSpeed: 1.35, label: "FLUX-N" },
+        { x: 416, y: 225, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 1.4, moveY: 24, moveSpeed: 1.65, label: "GATE-L" },
+        { x: 848, y: 435, w: 16, h: 60, period: 4.2, duty: 0.36, phase: 2.8, moveY: 24, moveSpeed: 1.65, label: "GATE-R" },
       ],
       motorStations: [
         { x: 106, y: 360, radius: 34, rpm: 2.6, requiredVoltage: 62, label: "M-01" },
@@ -467,7 +467,7 @@
         },
       ],
       gates: [
-        { x: 632, y: 50, w: 16, h: 52, period: 3.4, duty: 0.4, phase: 0, label: "FLUX-N" },
+        { x: 632, y: 50, w: 16, h: 52, period: 3.4, duty: 0.4, phase: 0, moveX: 85, moveSpeed: 1.5, label: "FLUX-N" },
         { x: 382, y: 175, w: 16, h: 115, period: 3.8, duty: 0.38, phase: 1.0, label: "FLUX-W" },
         { x: 882, y: 425, w: 16, h: 115, period: 3.8, duty: 0.38, phase: 2.9, label: "FLUX-E" },
       ],
@@ -911,6 +911,12 @@
      */
     updateEnvironmentalGates(world) {
       for (const gate of world.gates) {
+        if (gate.moveX) {
+          gate.x = gate.baseX + Math.sin(world.elapsed * (gate.moveSpeed || 1.4) + gate.phase) * gate.moveX;
+        }
+        if (gate.moveY) {
+          gate.y = gate.baseY + Math.sin(world.elapsed * (gate.moveSpeed || 1.4) + gate.phase) * gate.moveY;
+        }
         const cyclePos = ((world.elapsed + gate.phase) % gate.period) / gate.period;
         const activeStart = 1 - gate.duty;
         const warnStart = Math.max(0, activeStart - 0.16);
@@ -2229,6 +2235,18 @@
         ctx.fill();
         ctx.stroke();
 
+        // Switch breaker lever indicator at top of relay housing
+        const leverAng = r.activated ? 0 : -0.65;
+        ctx.strokeStyle = r.activated ? "#34d399" : "#94a3b8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(r.x - 8, r.y - r.radius + 1);
+        ctx.lineTo(
+          r.x - 8 + Math.cos(leverAng) * 16,
+          r.y - r.radius + 1 + Math.sin(leverAng) * 16
+        );
+        ctx.stroke();
+
         ctx.font = "800 12px ui-monospace, Consolas, monospace";
         ctx.fillStyle = r.activated ? "#a7f3d0" : isNext ? "#7dd3fc" : "#94a3b8";
         ctx.textAlign = "center";
@@ -3245,6 +3263,8 @@
     }));
     const gates = (levelConfig.gates || []).map((g) => ({
       ...g,
+      baseX: g.x,
+      baseY: g.y,
       active: false,
       warning: false,
     }));
@@ -3347,6 +3367,21 @@
     if (world.walls.some(overlapsRect)) return false;
     if (world.platforms.some(overlapsRect)) return false;
     if (world.potentiometer && overlapsRect(world.potentiometer.bench)) return false;
+    if (
+      world.gates &&
+      world.gates.some((g) => {
+        const padX = g.moveX || 0;
+        const padY = g.moveY || 0;
+        return (
+          x + radius > g.baseX - padX - margin &&
+          x - radius < g.baseX + g.w + padX + margin &&
+          y + radius > g.baseY - padY - margin &&
+          y - radius < g.baseY + g.h + padY + margin
+        );
+      })
+    ) {
+      return false;
+    }
     if (
       world.motorStations.some(
         (m) => Math.hypot(x - m.x, y - m.y) < radius + m.radius + margin
