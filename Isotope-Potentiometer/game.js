@@ -1,19 +1,20 @@
 /**
  * ============================================================================
  * G1553 – ISOTOPE POTENTIOMETER
- * Phase 1–3 & 6: Core Engine, Menus, 2D Lab Scene & Sci-Fi Telemetry HUD
+ * Complete Playable HTML5 Canvas Cyclotron Calibration Puzzle (Levels 1–6)
  * ============================================================================
  * Separated Modules:
  *   1. Config, Friction Modes & 6-Level Definitions
  *   2. SettingsManager    (Persistent calibration preferences)
- *   3. AudioSynth         (Optional Web Audio sci-fi feedback cues)
- *   4. InputManager       (Keyboard, Mouse, Touch -> logical coordinates)
- *   5. PhysicsSystem      (Kinematics, friction modes, motors, conduits, particles)
- *   6. CollisionSystem    (Static walls/platforms/motors & dynamic collisions)
- *   7. Renderer           (2D Lab scene, cyclotron rings, lighting, entities)
- *   8. UIManager          (Menus, 6-Level Select, Sci-Fi HUD & Notifications)
- *   9. StateManager       (MENU, PLAYING, PAUSED, VICTORY, GAME_OVER states)
- *  10. Game               (Main requestAnimationFrame loop & lifecycle)
+ *   3. ProgressManager    (Persistent 6-chamber unlock & completion state)
+ *   4. AudioSynth         (Procedural Web Audio ambience & SFX)
+ *   5. InputManager       (Keyboard, Mouse, Touch -> logical coordinates)
+ *   6. PhysicsSystem      (Sub-stepped kinematics, friction, rings, particles)
+ *   7. CollisionSystem    (Multi-pass walls/platforms/rings/motors & dynamic bounces)
+ *   8. Renderer           (2D Lab scene, cyclotron rings, HUD canvas FX & lighting)
+ *   9. UIManager          (Menus, 6-Level Select, Sci-Fi HUD & Notifications)
+ *  10. StateManager       (MENU, PLAYING, PAUSED, VICTORY, GAME_OVER states)
+ *  11. Game               (Main requestAnimationFrame loop & lifecycle)
  * ============================================================================
  */
 
@@ -38,8 +39,6 @@
       INVULN_DURATION: 0.75,
     },
     VOLTAGE_PER_ISOTOPE: 15,
-    VOLTAGE_PER_MOTOR: 25,
-    MOTOR_ACTIVATION_RANGE: 44,
     POTENTIOMETER: {
       BENCH: { x: 340, y: 604, w: 600, h: 54 },
       TRACK_X: 430,
@@ -1218,15 +1217,6 @@
       return { nx: 0, ny: 1, overlap: circle.radius + bottomPen, cx: circle.x, cy: rect.y + rect.h };
     }
 
-    rectVsRect(a, b) {
-      return (
-        a.x < b.x + b.w &&
-        a.x + a.w > b.x &&
-        a.y < b.y + b.h &&
-        a.y + a.h > b.y
-      );
-    }
-
     resolveArenaBounds(body, bounds, restitution = 0.5) {
       let impact = null;
       const minX = bounds.x + body.radius;
@@ -1479,6 +1469,29 @@
       this.settings = settings;
       this.dpr = 1;
 
+      this._bgGrad = this.ctx.createRadialGradient(
+        logicalWidth * 0.5,
+        logicalHeight * 0.5,
+        40,
+        logicalWidth * 0.5,
+        logicalHeight * 0.5,
+        logicalWidth * 0.72
+      );
+      this._bgGrad.addColorStop(0, CONFIG.COLORS.BG_CORE);
+      this._bgGrad.addColorStop(1, CONFIG.COLORS.BG_EDGE);
+
+      this._centerGlow = this.ctx.createRadialGradient(
+        logicalWidth * 0.5,
+        logicalHeight * 0.5,
+        20,
+        logicalWidth * 0.5,
+        logicalHeight * 0.5,
+        340
+      );
+      this._centerGlow.addColorStop(0, "rgba(56, 189, 248, 0.16)");
+      this._centerGlow.addColorStop(0.5, "rgba(14, 165, 233, 0.06)");
+      this._centerGlow.addColorStop(1, "rgba(4, 8, 18, 0)");
+
       this._resizeHandler = () => this.resize();
       window.addEventListener("resize", this._resizeHandler);
 
@@ -1543,26 +1556,12 @@
     beginFrame() {
       const ctx = this.ctx;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-      const bgGrad = ctx.createRadialGradient(
-        this.logicalWidth * 0.5,
-        this.logicalHeight * 0.5,
-        40,
-        this.logicalWidth * 0.5,
-        this.logicalHeight * 0.5,
-        this.logicalWidth * 0.72
-      );
-      bgGrad.addColorStop(0, CONFIG.COLORS.BG_CORE);
-      bgGrad.addColorStop(1, CONFIG.COLORS.BG_EDGE);
-
-      ctx.fillStyle = bgGrad;
+      ctx.fillStyle = this._bgGrad;
       ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
     }
 
     drawLaboratoryLighting(world, elapsed, intensity = 1) {
       const ctx = this.ctx;
-      const cx = this.logicalWidth / 2;
-      const cy = this.logicalHeight / 2;
       const highFx = this.settings.data.fxQuality === "high";
 
       ctx.save();
@@ -1584,20 +1583,18 @@
         ctx.stroke();
 
         ctx.fillStyle = CONFIG.COLORS.DECK_TILE;
+        ctx.beginPath();
         for (let x = CONFIG.ARENA_PADDING; x < this.logicalWidth - CONFIG.ARENA_PADDING; x += 96) {
           for (let y = CONFIG.ARENA_PADDING; y < this.logicalHeight - CONFIG.ARENA_PADDING; y += 96) {
             if (((x + y) / 96) % 2 === 0) {
-              ctx.fillRect(x + 2, y + 2, 44, 44);
+              ctx.rect(x + 2, y + 2, 44, 44);
             }
           }
         }
+        ctx.fill();
       }
 
-      const centerGlow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 340);
-      centerGlow.addColorStop(0, "rgba(56, 189, 248, 0.16)");
-      centerGlow.addColorStop(0.5, "rgba(14, 165, 233, 0.06)");
-      centerGlow.addColorStop(1, "rgba(4, 8, 18, 0)");
-      ctx.fillStyle = centerGlow;
+      ctx.fillStyle = this._centerGlow;
       ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
 
       if (highFx && world) {
@@ -4905,6 +4902,5 @@
 
     const game = new Game(canvas, stage, shell);
     game.start();
-    window.IsotopeGame = game;
   });
 })();
