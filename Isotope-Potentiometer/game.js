@@ -2918,6 +2918,7 @@
       this.victoryKicker = this.screens.victory.querySelector(".panel-kicker");
       this.victoryTitle = this.screens.victory.querySelector(".modal-title");
       this.btnNextLevel = document.getElementById("btn-next-level");
+      this.pauseSubtitle = document.getElementById("pause-subtitle");
       this.gameoverSummary = document.getElementById("gameover-summary");
 
       this._motorPills = [];
@@ -3864,6 +3865,12 @@
         return;
       }
 
+      if (input.justPressed("KeyR") && !world.circuitCompleted) {
+        audio.playClick();
+        this.game.restartCurrentLevel();
+        return;
+      }
+
       if (input.justPressed("KeyF")) {
         this.game.cycleFrictionMode();
       }
@@ -4204,6 +4211,7 @@
             );
 
             if (player.integrity <= 0) {
+              world.failureReason = "Particle Decay Impact";
               ui.pushNotification("CONTAINMENT FAILURE — CORE DESTABILIZED", "failure");
               states.transition(GAME_STATES.GAME_OVER);
               return;
@@ -4226,6 +4234,7 @@
             ui.pushNotification("RADIATION TRAIL HIT — -12% INTEGRITY, -5V", "failure");
 
             if (player.integrity <= 0) {
+              world.failureReason = "Radiation Trail Overdose";
               ui.pushNotification("RADIATION OVERDOSE — CORE DESTABILIZED", "failure");
               states.transition(GAME_STATES.GAME_OVER);
               return;
@@ -4454,6 +4463,11 @@
     }
 
     enter() {
+      const w = this.game.world;
+      if (this.game.ui.pauseSubtitle && w && w.level) {
+        this.game.ui.pauseSubtitle.textContent =
+          `${w.level.code} (${w.level.name}) — Cyclotron containment held in stasis.`;
+      }
       this.game.ui.setHudVisible(false);
       this.game.ui.showScreen("pause");
     }
@@ -4465,9 +4479,14 @@
         ui.showScreen("pause");
         return;
       }
-      if (ui.activeMenuScreen === "pause" && (input.justPressed("KeyP") || input.justPressed("Escape"))) {
-        audio.playClick();
-        states.transition(GAME_STATES.PLAYING);
+      if (ui.activeMenuScreen === "pause") {
+        if (input.justPressed("KeyP") || input.justPressed("Escape")) {
+          audio.playClick();
+          states.transition(GAME_STATES.PLAYING);
+        } else if (input.justPressed("KeyR")) {
+          audio.playClick();
+          this.game.restartCurrentLevel();
+        }
       }
     }
 
@@ -4502,8 +4521,11 @@
         if (this.game.world.level.id + 1 < LEVELS.length) {
           this.game.launchNextLevel();
         } else {
-          this.game.launchSelectedLevel();
+          this.game.restartCurrentLevel();
         }
+      } else if (this.game.input.justPressed("KeyR")) {
+        this.game.audio.playClick();
+        this.game.restartCurrentLevel();
       }
     }
 
@@ -4533,9 +4555,9 @@
         this.game.settings.data.fxQuality
       );
 
-      if (this.game.input.justPressed("Enter")) {
+      if (this.game.input.justPressed("Enter") || this.game.input.justPressed("KeyR")) {
         this.game.audio.playClick();
-        this.game.launchSelectedLevel();
+        this.game.restartCurrentLevel();
       }
     }
 
@@ -4747,6 +4769,9 @@
         this.selectedLevelId = this.progress.data.highestUnlockedId;
       }
       const level = LEVELS[this.selectedLevelId] || LEVELS[0];
+      this.input.keysPressed.clear();
+      this.input.pointer.isDown = false;
+      this.input.pointer.justPressed = false;
       this.world = createWorld(level);
       this.ui.updateLevelBadges();
       this.ui.initWorldHUD(this.world);
@@ -4787,6 +4812,10 @@
           "info"
         );
       }
+    }
+
+    restartCurrentLevel() {
+      this.launchSelectedLevel();
     }
 
     launchNextLevel() {
