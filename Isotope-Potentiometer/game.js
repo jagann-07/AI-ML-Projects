@@ -140,7 +140,7 @@
       wiperTolerance: 0.035,
       maxAttempts: 3,
       timeLimit: 75,
-      description: "Asymmetric twin motors (42V / 78V), precision wiper, 3 attempts & 75s timer.",
+      description: "Asymmetric twin motors (40V / 72V), precision wiper, 3 attempts & 75s timer.",
       nodeCount: 5,
       hazards: [
         { vx: 185, vy: 145 },
@@ -159,8 +159,8 @@
         { x: 680, y: 515, w: 130, h: 32, label: "PAD-SE" },
       ],
       motorStations: [
-        { x: 165, y: 535, radius: 34, rpm: 1.8, requiredVoltage: 42, label: "M-01" },
-        { x: 1115, y: 185, radius: 34, rpm: -1.8, requiredVoltage: 78, label: "M-02" },
+        { x: 165, y: 535, radius: 34, rpm: 1.8, requiredVoltage: 40, label: "M-01" },
+        { x: 1115, y: 185, radius: 34, rpm: -1.8, requiredVoltage: 72, label: "M-02" },
       ],
     },
     {
@@ -4324,7 +4324,13 @@
       } else {
         pot.halfLifeClock += dt;
         const decayFraction = Math.pow(0.5, pot.halfLifeClock / world.level.halfLife);
-        pot.targetPos = Math.max(0.32, Math.min(0.84, decayFraction));
+        // Guarantee targetPos never decays outside the region where both twin motors can activate at targetVoltage
+        const tv = Math.max(1, world.level.targetVoltage);
+        const minSafe = m2 ? Math.max(0.32, m2.requiredVoltage / tv + 0.012) : 0.32;
+        const maxSafe = m1 ? Math.min(0.84, 1 - m1.requiredVoltage / tv - 0.012) : 0.84;
+        const floorBound = minSafe <= maxSafe ? minSafe : 0.32;
+        const ceilBound = minSafe <= maxSafe ? maxSafe : 0.84;
+        pot.targetPos = Math.max(floorBound, Math.min(ceilBound, decayFraction));
       }
 
       pot.r1 = pot.wiperPos * pot.rTotal;
