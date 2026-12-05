@@ -1827,7 +1827,7 @@
      * Draws the interactive Half-Life Potentiometer console, resistive track,
      * half-life alignment window, draggable wiper contact & voltage divider readout.
      */
-    drawPotentiometer(pot, elapsed, showWiperGuide = false) {
+    drawPotentiometer(pot, elapsed, tutorialGuideStep = 0) {
       const ctx = this.ctx;
       const b = pot.bench;
       const accent = pot.aligned ? "#34d399" : "#fb7185";
@@ -1975,14 +1975,22 @@
         ctx.fillText(dir, wiperX + (pot.wiperPos < pot.targetPos ? 20 : -20), trackY);
       }
 
-      // Beginner guide callout pointing to the draggable wiper in Step 1 of Level 1
-      if (showWiperGuide) {
+      // Beginner guide callout pointing to wiper (Step 1) or target zone (Step 2) in Level 1
+      const guideStep = tutorialGuideStep === true ? 1 : Number(tutorialGuideStep) || 0;
+      if (guideStep === 1) {
         const bob = Math.sin(elapsed * 5) * 4;
         ctx.font = "700 11px ui-monospace, Consolas, monospace";
         ctx.fillStyle = "#7dd3fc";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         ctx.fillText("▼ DRAG WIPER OR PRESS [E]", wiperX, b.y - 6 + bob);
+      } else if (guideStep === 2 && !pot.aligned) {
+        const bob = Math.sin(elapsed * 5) * 4;
+        ctx.font = "700 11px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = "#fde68a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("▼ TARGET 50%–60% ZONE (BALANCE M-01 & M-02)", targetX, b.y - 6 + bob);
       }
 
       ctx.restore();
@@ -3952,6 +3960,8 @@
       if (world.level.isTutorial) {
         if (world.tutorialStep === 1 && Math.abs(pot.wiperPos - pot.initialWiperPos) >= 0.06) {
           world.tutorialStep = 2;
+          audio.playClick();
+          ui.pushNotification("WIPER MOVED — CENTER IN 50%–60% TO POWER BOTH MOTORS", "info");
         }
         if (allMotorsOnline && pot.aligned) {
           world.tutorialStep = 3;
@@ -3992,7 +4002,7 @@
       renderer.drawRelays(w.relays, w.nextRelayOrder, w.elapsed);
       renderer.drawMovingComponents(w.movingComponents, w.elapsed);
       renderer.drawMotorStations(w.motorStations);
-      renderer.drawPotentiometer(w.potentiometer, w.elapsed, w.level.isTutorial && w.tutorialStep === 1);
+      renderer.drawPotentiometer(w.potentiometer, w.elapsed, w.level.isTutorial ? w.tutorialStep : 0);
       renderer.drawEnergyNodes(w.energyNodes, w.elapsed);
       renderer.drawHazards(w.hazards, w.elapsed);
       renderer.drawParticles(w.particles);
