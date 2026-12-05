@@ -829,7 +829,8 @@
   // --------------------------------------------------------------------------
   class PhysicsSystem {
     integrateBody(body, dt, maxSpeed = Infinity) {
-      if (body.ax || body.ay) {
+      const hasAccel = Boolean(body.ax || body.ay);
+      if (hasAccel) {
         body.vx += (body.ax || 0) * dt;
         body.vy += (body.ay || 0) * dt;
       }
@@ -838,6 +839,10 @@
         const damping = Math.exp(-body.drag * dt);
         body.vx *= damping;
         body.vy *= damping;
+        if (!hasAccel && Math.hypot(body.vx, body.vy) < 2.5) {
+          body.vx = 0;
+          body.vy = 0;
+        }
       }
 
       if (Number.isFinite(maxSpeed)) {
@@ -853,7 +858,27 @@
       body.y += body.vy * dt;
     }
 
-    updateParticles(particles, dt) {
+    /**
+     * Sub-steps high-speed motion against static obstacles to prevent tunneling through thin walls or rings.
+     */
+    integrateWithCollision(body, world, dt, maxSpeed, restitution, collision) {
+      const estStep = Math.hypot(body.vx, body.vy) * dt;
+      const maxSafeStep = Math.max(6, body.radius * 0.55);
+      const subSteps = Math.max(1, Math.min(6, Math.ceil(estStep / maxSafeStep)));
+      const subDt = dt / subSteps;
+      const allImpacts = [];
+
+      for (let s = 0; s < subSteps; s++) {
+        this.integrateBody(body, subDt, maxSpeed);
+        const stepImpacts = collision.resolveStaticEnvironment(body, world, restitution);
+        if (stepImpacts.length > 0) {
+          allImpacts.push(...stepImpacts);
+        }
+      }
+      return allImpacts;
+    }
+
+    updateParticles(particles, dt, bounds = null) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -863,9 +888,27 @@
         }
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        const damping = Math.exp(-3.5 * dt);
+        const damping = Math.exp(-3.2 * dt);
         p.vx *= damping;
         p.vy *= damping;
+
+        if (bounds) {
+          const r = p.size || 2;
+          if (p.x < bounds.x + r) {
+            p.x = bounds.x + r;
+            p.vx = Math.abs(p.vx) * 0.6;
+          } else if (p.x > bounds.x + bounds.w - r) {
+            p.x = bounds.x + bounds.w - r;
+            p.vx = -Math.abs(p.vx) * 0.6;
+          }
+          if (p.y < bounds.y + r) {
+            p.y = bounds.y + r;
+            p.vy = Math.abs(p.vy) * 0.6;
+          } else if (p.y > bounds.y + bounds.h - r) {
+            p.y = bounds.y + bounds.h - r;
+            p.vy = -Math.abs(p.vy) * 0.6;
+          }
+        }
       }
     }
 
@@ -957,7 +1000,7 @@
           // In HIGH-FRICTION, strong electromagnetic drag brakes moving components cleanly
           const damping = Math.exp(-frictionMode.componentDrag * dt);
           comp.vx *= damping;
-          if (Math.abs(comp.vx) < 4) comp.vx = 0;
+          if (Math.abs(comp.vx) < 3) comp.vx = 0;
         }
 
         comp.x += comp.vx * dt;
@@ -975,6 +1018,11 @@
         comp.docked = (!world.level.sequentialMode || world.sequenceStage >= 2) &&
           inDock &&
           (braked || frictionMode.id === "high");
+
+        // Gentle magnetic centering inside dock once stopped so docked couplers seat cleanly
+        if (comp.docked && Math.abs(comp.vx) < 4) {
+          comp.x += (comp.dockX - comp.x) * Math.min(1, dt * 6);
+        }
       }
     }
 
@@ -1011,14 +1059,31 @@
     /**
      * Updates radioactive particle trail decay timers and removes expired trails.
      */
-    updateDecayTrails(trails, dt) {
+    updateDecayTrails(trails, dt, bounds = null) {
       for (let i = trails.length - 1; i >= 0; i--) {
         const t = trails[i];
         if (t.vx || t.vy) {
           t.x += (t.vx || 0) * dt;
           t.y += (t.vy || 0) * dt;
-          t.vx *= 0.992;
-          t.vy *= 0.992;
+          const damp = Math.exp(-0.25 * dt);
+          t.vx *= damp;
+          t.vy *= damp;
+          if (bounds) {
+            if (t.x < bounds.x + t.radius) {
+              t.x = bounds.x + t.radius;
+              t.vx = Math.abs(t.vx);
+            } else if (t.x > bounds.x + bounds.w - t.radius) {
+              t.x = bounds.x + bounds.w - t.radius;
+              t.vx = -Math.abs(t.vx);
+            }
+            if (t.y < bounds.y + t.radius) {
+              t.y = bounds.y + t.radius;
+              t.vy = Math.abs(t.vy);
+            } else if (t.y > bounds.y + bounds.h - t.radius) {
+              t.y = bounds.y + bounds.h - t.radius;
+              t.vy = -Math.abs(t.vy);
+            }
+          }
         }
         t.age += dt;
         t.life -= dt;
@@ -1155,53 +1220,56 @@
     resolveStaticEnvironment(body, world, restitution = 0.6) {
       const impacts = [];
 
-      const boundImpact = this.resolveArenaBounds(body, world.bounds, restitution);
-      if (boundImpact) impacts.push(boundImpact);
+      // Run 2 projection passes so corner contacts cleanly resolve without pushing through adjacent walls
+      for (let pass = 0; pass < 2; pass++) {
+        const boundImpact = this.resolveArenaBounds(body, world.bounds, restitution);
+        if (pass === 0 && boundImpact) impacts.push(boundImpact);
 
-      for (const wall of world.walls) {
-        const hit = this.resolveCircleVsStaticRect(body, wall, restitution);
-        if (hit) impacts.push(hit);
-      }
+        for (const wall of world.walls) {
+          const hit = this.resolveCircleVsStaticRect(body, wall, restitution);
+          if (pass === 0 && hit) impacts.push(hit);
+        }
 
-      for (const plat of world.platforms) {
-        const hit = this.resolveCircleVsStaticRect(body, plat, restitution);
-        if (hit) impacts.push(hit);
-      }
+        for (const plat of world.platforms) {
+          const hit = this.resolveCircleVsStaticRect(body, plat, restitution);
+          if (pass === 0 && hit) impacts.push(hit);
+        }
 
-      for (const motor of world.motorStations) {
-        const hit = this.resolveCircleVsStaticCircle(body, motor, Math.min(1.0, restitution + 0.15));
-        if (hit) impacts.push(hit);
-      }
+        for (const motor of world.motorStations) {
+          const hit = this.resolveCircleVsStaticCircle(body, motor, Math.min(1.0, restitution + 0.15));
+          if (pass === 0 && hit) impacts.push(hit);
+        }
 
-      if (world.isotopeCore) {
-        const hit = this.resolveCircleVsStaticCircle(
-          body,
-          world.isotopeCore,
-          Math.min(1.0, restitution + 0.2)
-        );
-        if (hit) impacts.push(hit);
-      }
+        if (world.isotopeCore) {
+          const hit = this.resolveCircleVsStaticCircle(
+            body,
+            world.isotopeCore,
+            Math.min(1.0, restitution + 0.2)
+          );
+          if (pass === 0 && hit) impacts.push(hit);
+        }
 
-      if (world.potentiometer && world.potentiometer.bench) {
-        const hit = this.resolveCircleVsStaticRect(body, world.potentiometer.bench, restitution);
-        if (hit) impacts.push(hit);
-      }
+        if (world.potentiometer && world.potentiometer.bench) {
+          const hit = this.resolveCircleVsStaticRect(body, world.potentiometer.bench, restitution);
+          if (pass === 0 && hit) impacts.push(hit);
+        }
 
-      if (world.gates) {
-        for (const gate of world.gates) {
-          if (!gate.active) continue;
-          const hit = this.resolveCircleVsStaticRect(body, gate, restitution);
-          if (hit) {
-            hit.isGate = true;
-            impacts.push(hit);
+        if (world.gates) {
+          for (const gate of world.gates) {
+            if (!gate.active) continue;
+            const hit = this.resolveCircleVsStaticRect(body, gate, restitution);
+            if (pass === 0 && hit) {
+              hit.isGate = true;
+              impacts.push(hit);
+            }
           }
         }
-      }
 
-      if (world.containmentRings) {
-        for (const ring of world.containmentRings) {
-          const hit = this.resolveCircleVsRingArcs(body, ring, restitution);
-          if (hit) impacts.push(hit);
+        if (world.containmentRings) {
+          for (const ring of world.containmentRings) {
+            const hit = this.resolveCircleVsRingArcs(body, ring, restitution);
+            if (pass === 0 && hit) impacts.push(hit);
+          }
         }
       }
 
@@ -1222,10 +1290,22 @@
       }
 
       const theta = Math.atan2(dy, dx);
+      const halfGap = ring.gapAngle * 0.5;
+      const sectorStep = (Math.PI * 2) / ring.gapCount;
       for (let g = 0; g < ring.gapCount; g++) {
-        const gapCenter = ring.angle + (Math.PI * 2 * g) / ring.gapCount;
+        const gapCenter = ring.angle + sectorStep * g;
         const angDiff = Math.abs(Math.atan2(Math.sin(theta - gapCenter), Math.cos(theta - gapCenter)));
-        if (angDiff < ring.gapAngle * 0.5) {
+        if (angDiff < halfGap) {
+          // Smooth circular end-cap collision at aperture edges
+          for (const edgeAng of [gapCenter - halfGap, gapCenter + halfGap]) {
+            const cap = {
+              x: ring.cx + Math.cos(edgeAng) * ring.radius,
+              y: ring.cy + Math.sin(edgeAng) * ring.radius,
+              radius: halfThick,
+            };
+            const hitCap = this.resolveCircleVsStaticCircle(body, cap, restitution);
+            if (hitCap) return hitCap;
+          }
           return null;
         }
       }
@@ -3332,18 +3412,24 @@
       aligned: false,
       isDragging: false,
       isHovered: false,
+      dragAnchorPointerX: 0,
+      dragAnchorWiper: startWiper,
+      dragFinePrev: false,
       sparkTimer: 0,
     };
 
     const motorStations = levelConfig.motorStations.map((m, idx) => {
-      const initialV = idx === 0
+      const comp = (levelConfig.movingComponents || []).find((c) => c.motorIndex === idx);
+      const coupling = comp ? 0.45 : 1.0;
+      const initialV = (idx === 0
         ? levelConfig.startVoltage * (1 - startWiper)
-        : levelConfig.startVoltage * startWiper;
+        : levelConfig.startVoltage * startWiper) * coupling;
       return {
         ...m,
         angle: Math.random() * Math.PI * 2,
         spinSpeed: m.rpm * 0.35,
         sparkTimer: 0.2 + Math.random() * 0.4,
+        notifyCooldown: 0,
         suppliedVoltage: initialV,
         active: initialV >= m.requiredVoltage,
         activationAnim: initialV >= m.requiredVoltage ? 1 : 0,
@@ -3535,14 +3621,20 @@
   function spawnNode(world, radius) {
     const b = world.bounds;
     const margin = radius + 24;
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 60; attempt++) {
       const x = b.x + margin + Math.random() * (b.w - margin * 2);
       const y = b.y + margin + Math.random() * (b.h - margin * 2);
 
       const nearPlayer =
         world.player && Math.hypot(x - world.player.x, y - world.player.y) < 120;
+      const nearExistingNode =
+        world.energyNodes &&
+        world.energyNodes.some((n) => Math.hypot(x - n.x, y - n.y) < radius + n.radius + 16);
+      const nearHazard =
+        world.hazards &&
+        world.hazards.some((h) => Math.hypot(x - h.x, y - h.y) < radius + h.radius + 18);
 
-      if (!nearPlayer && isPointClearOfStatics(world, x, y, radius)) {
+      if (!nearPlayer && !nearExistingNode && !nearHazard && isPointClearOfStatics(world, x, y, radius)) {
         return { x, y, vx: 0, vy: 0, radius, phase: Math.random() * Math.PI * 2 };
       }
     }
@@ -3668,7 +3760,7 @@
       physics.updateLaboratorySystems(world, dt, settings.data.fxQuality);
 
       if (world.circuitCompleted) {
-        physics.updateParticles(world.particles, dt);
+        physics.updateParticles(world.particles, dt, world.bounds);
         physics.updateContainmentRings(world, dt, FRICTION_MODES[world.frictionIndex]);
         if (world.level.isFinal && Math.random() < (settings.data.fxQuality === "high" ? 0.6 : 0.25)) {
           const core = world.isotopeCore || { x: CONFIG.LOGICAL_WIDTH / 2, y: CONFIG.LOGICAL_HEIGHT / 2 };
@@ -3723,29 +3815,45 @@
       player.dashCooldown = Math.max(0, player.dashCooldown - dt);
       player.invulnTimer = Math.max(0, player.invulnTimer - dt);
 
-      // 1) Half-Life Potentiometer Wiper Control (Mouse Drag + Keyboard Q/E or [/])
+      // 1) Half-Life Potentiometer Wiper Control (Precision Mouse Drag + Keyboard Q/E or [/] + Shift Fine-Tune)
       const inPotArea =
         input.pointer.x >= pot.bench.x &&
         input.pointer.x <= pot.bench.x + pot.bench.w &&
         input.pointer.y >= pot.bench.y - 8 &&
         input.pointer.y <= pot.bench.y + pot.bench.h + 8;
       pot.isHovered = inPotArea;
+      const isShiftHeld = input.isDown("ShiftLeft") || input.isDown("ShiftRight");
 
       if (input.pointer.justPressed && inPotArea) {
         pot.isDragging = true;
+        const curWiperX = pot.trackX + pot.wiperPos * pot.trackW;
+        // Grab thumb smoothly without snap jump; clicking elsewhere along track moves wiper there
+        if (Math.abs(input.pointer.x - curWiperX) > 14 && !isShiftHeld) {
+          pot.wiperPos = Math.max(0, Math.min(1, (input.pointer.x - pot.trackX) / pot.trackW));
+        }
+        pot.dragAnchorPointerX = input.pointer.x;
+        pot.dragAnchorWiper = pot.wiperPos;
+        pot.dragFinePrev = isShiftHeld;
       }
       if (!input.pointer.isDown) {
         pot.isDragging = false;
       }
       if (pot.isDragging) {
-        pot.wiperPos = Math.max(0, Math.min(1, (input.pointer.x - pot.trackX) / pot.trackW));
+        if (isShiftHeld !== pot.dragFinePrev) {
+          pot.dragAnchorPointerX = input.pointer.x;
+          pot.dragAnchorWiper = pot.wiperPos;
+          pot.dragFinePrev = isShiftHeld;
+        }
+        const sensitivity = isShiftHeld ? 0.28 : 1.0;
+        const deltaPos = ((input.pointer.x - pot.dragAnchorPointerX) * sensitivity) / pot.trackW;
+        pot.wiperPos = Math.max(0, Math.min(1, pot.dragAnchorWiper + deltaPos));
       }
 
       let wiperDelta = 0;
       if (input.isDown("KeyQ") || input.isDown("BracketLeft")) wiperDelta -= 1;
       if (input.isDown("KeyE") || input.isDown("BracketRight")) wiperDelta += 1;
       if (wiperDelta !== 0) {
-        const fineMod = input.isDown("ShiftLeft") || input.isDown("ShiftRight") ? 0.36 : 1;
+        const fineMod = isShiftHeld ? 0.28 : 1;
         pot.wiperPos = Math.max(
           0,
           Math.min(1, pot.wiperPos + wiperDelta * CONFIG.POTENTIOMETER.WIPER_SPEED * fineMod * dt)
@@ -3783,7 +3891,19 @@
       }
 
       const maxPlayerSpeed = player.radiationSlowTimer > 0 ? friction.maxSpeed * 0.55 : friction.maxSpeed;
-      physics.integrateBody(player, dt, maxPlayerSpeed);
+      physics.updateEnvironmentalGates(world);
+      physics.updateContainmentRings(world, dt, friction);
+
+      // Sub-stepped integration + static environment resolution (prevents tunneling through walls/rings/gates)
+      const playerImpacts = physics.integrateWithCollision(
+        player,
+        world,
+        dt,
+        maxPlayerSpeed,
+        0.55,
+        collision
+      );
+
       for (const h of world.hazards) {
         // Room friction affects moving hazards smoothly toward target speed scale
         const curSpd = Math.hypot(h.vx, h.vy);
@@ -3794,7 +3914,7 @@
           h.vx *= ratio;
           h.vy *= ratio;
         }
-        physics.integrateBody(h, dt);
+        physics.integrateWithCollision(h, world, dt, Infinity, 1.0, collision);
 
         // Radioactive particle trails (Level 4+ Decay Corridor & Level 6 fast trails)
         if (world.level.hasDecayTrails) {
@@ -3838,16 +3958,14 @@
         const hitComp = collision.resolveCircleVsStaticCircle(player, comp, 0.55);
         if (hitComp) {
           comp.vx += (comp.x - player.x) * 3.2;
+          comp.x = Math.max(comp.minX, Math.min(comp.maxX, comp.x));
+          collision.resolveStaticEnvironment(player, world, 0.45);
         }
       }
 
-      physics.updateDecayTrails(world.decayTrails, dt);
-      physics.updateEnvironmentalGates(world);
-      physics.updateContainmentRings(world, dt, friction);
-      physics.updateParticles(world.particles, dt);
+      physics.updateDecayTrails(world.decayTrails, dt, world.bounds);
+      physics.updateParticles(world.particles, dt, world.bounds);
 
-      // Static environment collisions (walls, platforms, motors, bench, active gates)
-      const playerImpacts = collision.resolveStaticEnvironment(player, world, 0.55);
       for (const imp of playerImpacts) {
         if (imp.isGate && player.invulnTimer <= 0) {
           player.integrity = Math.max(0, player.integrity - 10);
@@ -3898,20 +4016,28 @@
         ui.pushNotification("SEQ 2 COMPLETE — ALIGN WIPER & POWER MOTORS!", "info");
       }
 
-      // 3) Decay hazard & radioactive trail collisions + proximity telemetry
+      // 3) Hazard-to-hazard separation pass + player collision & proximity telemetry
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < world.hazards.length; i++) {
+          for (let j = i + 1; j < world.hazards.length; j++) {
+            collision.resolveDynamicCircles(world.hazards[i], world.hazards[j], pass === 0 ? 1.0 : 0.0);
+          }
+          if (pass === 1) {
+            collision.resolveStaticEnvironment(world.hazards[i], world, 0.8);
+          }
+        }
+      }
+
       let minHazardDist = Infinity;
       for (let i = 0; i < world.hazards.length; i++) {
         const h = world.hazards[i];
-        collision.resolveStaticEnvironment(h, world, 1.0);
-
-        for (let j = i + 1; j < world.hazards.length; j++) {
-          collision.resolveDynamicCircles(h, world.hazards[j], 1.0);
-        }
 
         const distToPlayer = Math.hypot(player.x - h.x, player.y - h.y);
         if (distToPlayer < minHazardDist) minHazardDist = distToPlayer;
 
         if (collision.resolveDynamicCircles(player, h, 0.9)) {
+          collision.resolveStaticEnvironment(player, world, 0.5);
+          collision.resolveStaticEnvironment(h, world, 0.9);
           if (player.invulnTimer <= 0) {
             player.integrity = Math.max(0, player.integrity - 25);
             player.invulnTimer = CONFIG.PLAYER.INVULN_DURATION;
@@ -4070,8 +4196,9 @@
       }
 
       // Voltage division & Kirchhoff distribution across Twin Motors (M-01 & M-02)
-      pot.vIn = world.voltage;
-      pot.vOut = pot.vIn * (pot.r1 / (pot.r1 + pot.r2));
+      pot.vIn = Math.max(0, world.voltage);
+      const rDenom = pot.r1 + pot.r2;
+      pot.vOut = rDenom > 0 ? pot.vIn * (pot.r1 / rDenom) : 0;
       pot.vTarget = pot.vIn * pot.targetPos;
 
       const getCoupling = (motorIdx) => {
@@ -4079,21 +4206,30 @@
         return comp ? (comp.docked ? 1.0 : 0.45) : 1.0;
       };
 
-      if (m1) m1.suppliedVoltage = pot.vIn * (pot.r2 / pot.rTotal) * getCoupling(0);
+      const rTotalSafe = pot.rTotal > 0 ? pot.rTotal : 1;
+      if (m1) m1.suppliedVoltage = pot.vIn * (pot.r2 / rTotalSafe) * getCoupling(0);
       if (m2) m2.suppliedVoltage = pot.vOut * getCoupling(1);
 
       for (const motor of world.motorStations) {
         const wasActive = motor.active;
-        motor.active = motor.suppliedVoltage >= motor.requiredVoltage;
+        motor.notifyCooldown = Math.max(0, (motor.notifyCooldown || 0) - dt);
+        // 0.25V hysteresis prevents boundary float chatter from spamming activations
+        motor.active = wasActive
+          ? motor.suppliedVoltage >= motor.requiredVoltage - 0.25
+          : motor.suppliedVoltage >= motor.requiredVoltage;
         if (motor.active && !wasActive) {
           motor.surgeTimer = 1.0;
-          audio.playMotorOnline();
-          spawnBurst(world.particles, motor.x, motor.y, CONFIG.COLORS.ENERGY, 18, settings.data.fxQuality);
-          ui.pushNotification(
-            `${motor.label} ACTIVATED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
-            "success"
-          );
-        } else if (!motor.active && wasActive) {
+          if (motor.notifyCooldown <= 0) {
+            motor.notifyCooldown = 0.35;
+            audio.playMotorOnline();
+            spawnBurst(world.particles, motor.x, motor.y, CONFIG.COLORS.ENERGY, 18, settings.data.fxQuality);
+            ui.pushNotification(
+              `${motor.label} ACTIVATED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
+              "success"
+            );
+          }
+        } else if (!motor.active && wasActive && motor.notifyCooldown <= 0) {
+          motor.notifyCooldown = 0.35;
           ui.pushNotification(
             `${motor.label} UNDER-VOLTED (${motor.suppliedVoltage.toFixed(0)}/${motor.requiredVoltage}V)`,
             "failure"
@@ -4388,8 +4524,14 @@
             pot.calibrationIndex = w.calibrationIndex;
             pot.targetPos = nextCal.pos;
             pot.aligned = Math.abs(pot.wiperPos - pot.targetPos) <= pot.tolerance;
-            if (w.motorStations[0]) w.motorStations[0].requiredVoltage = nextCal.m1Req;
-            if (w.motorStations[1]) w.motorStations[1].requiredVoltage = nextCal.m2Req;
+            if (w.motorStations[0]) {
+              w.motorStations[0].requiredVoltage = nextCal.m1Req;
+              w.motorStations[0].active = w.motorStations[0].suppliedVoltage >= nextCal.m1Req;
+            }
+            if (w.motorStations[1]) {
+              w.motorStations[1].requiredVoltage = nextCal.m2Req;
+              w.motorStations[1].active = w.motorStations[1].suppliedVoltage >= nextCal.m2Req;
+            }
             if (w.isotopeCore) {
               w.isotopeCore.lockedCount = w.calibrationIndex;
             }
