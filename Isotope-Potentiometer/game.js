@@ -4314,6 +4314,11 @@
           `${level.code}: AVOID RADIOACTIVE TRAILS & COMPLETE VOLTAGE PUZZLE`,
           "info"
         );
+      } else if (level.isTutorial) {
+        this.ui.pushNotification(
+          `${level.code}: HAZARD-FREE LAB — DRAG WIPER OR PRESS [E] TO DIVIDE VOLTAGE`,
+          "info"
+        );
       } else {
         this.ui.pushNotification(
           `${level.code}: ALIGN WIPER [Q/E] & POWER M-01 + M-02`,
