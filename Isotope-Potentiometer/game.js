@@ -256,8 +256,8 @@
         { x: 1056, y: 315, w: 84, h: 90, label: "DECK-E" },
       ],
       motorStations: [
-        { x: 185, y: 165, radius: 34, rpm: 2.2, requiredVoltage: 70, label: "M-01" },
-        { x: 1095, y: 550, radius: 34, rpm: -2.2, requiredVoltage: 85, label: "M-02" },
+        { x: 185, y: 165, radius: 34, rpm: 2.2, requiredVoltage: 54, label: "M-01" },
+        { x: 1095, y: 550, radius: 34, rpm: -2.2, requiredVoltage: 95, label: "M-02" },
       ],
     },
     {
@@ -3289,6 +3289,7 @@
       lastTickSecond: Math.ceil(levelConfig.timeLimit || 0),
       attemptsRemaining: levelConfig.maxAttempts || 0,
       misalignTimer: 0,
+      misalignWarned: false,
       failureReason: "",
       flashTimer: 0,
       flashColor: "",
@@ -3890,6 +3891,7 @@
 
       if (pot.aligned) {
         world.misalignTimer = 0;
+        world.misalignWarned = false;
         if (world.voltage < world.level.targetVoltage) {
           world.voltage += 2.2 * dt;
         }
@@ -3899,6 +3901,11 @@
           world.misalignTimer += dt;
           if (world.misalignTimer > 5.0) {
             world.voltage = Math.max(0, world.voltage - 1.6 * dt);
+            if (!world.misalignWarned) {
+              world.misalignWarned = true;
+              audio.playLockFail();
+              ui.pushNotification("WIPER MISALIGNED TOO LONG — VOLTAGE DRAINING!", "failure");
+            }
           }
         }
         pot.sparkTimer -= dt;
