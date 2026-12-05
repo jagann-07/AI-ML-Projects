@@ -272,7 +272,9 @@
       startFrictionIndex: 1,
       sequentialMode: true,
       hasDecayTrails: true,
-      trailInterval: 0.26,
+      movingTrails: true,
+      trailDriftScale: 0.16,
+      trailInterval: 0.24,
       trailLifetime: 2.8,
       timeLimit: 120,
       maxAttempts: 4,
@@ -3703,8 +3705,9 @@
               maxLife,
             };
             if (world.level.movingTrails) {
-              trail.vx = h.vx * 0.22 + (Math.random() - 0.5) * 40;
-              trail.vy = h.vy * 0.22 + (Math.random() - 0.5) * 40;
+              const scale = world.level.trailDriftScale || 0.22;
+              trail.vx = h.vx * scale + (Math.random() - 0.5) * 32;
+              trail.vy = h.vy * scale + (Math.random() - 0.5) * 32;
             }
             world.decayTrails.push(trail);
           }
